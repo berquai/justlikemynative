@@ -309,7 +309,7 @@ document.addEventListener('change', e => {
   P.ayar[a.dataset.anahtar] = a.checked; kaydet();
   document.querySelectorAll(`[data-anahtar="${a.dataset.anahtar}"]`).forEach(x => { x.checked = a.checked; });
   if (a.dataset.anahtar === 'efekt' && a.checked) Efekt.cal('dogru');
-  bildir(({ otoGecis: 'Otomatik geçiş', efekt: 'Sesler' }[a.dataset.anahtar] || 'Ayar') + (a.checked ? ' açıldı' : ' kapatıldı'));
+  bildir(({ otoGecis: 'Otomatik geçiş', efekt: 'Sesler', otoSes: 'Otomatik seslendirme', yds: 'YDS / YÖKDİL soruları' }[a.dataset.anahtar] || 'Ayar') + (a.checked ? ' açıldı' : ' kapatıldı'));
 });
 
 const sesBtn = (metin, etiket = '🔊') => `<button class="ses" data-oku="${esc(metin)}" title="Dinle" aria-label="Dinle">${etiket}</button>`;
@@ -1245,28 +1245,43 @@ function ekranAyar() {
   const sesler = Ses.liste();
   ana().innerHTML = `<section class="panel">
     <h1>Ayarlar</h1>
-    <form id="ayarForm" class="form-izgara">
-      <label>Günlük yeni kelime sayısı <input type="number" name="gunluk" min="0" max="50" value="${P.ayar.gunluk}"></label>
-      <label>Günlük soru sınırı
-        <input type="number" name="sinir" min="${SINIR_MIN}" max="${SINIR_MAX}" step="1" inputmode="numeric" value="${sinirDuzelt(P.ayar.sinir)}" required>
-        <span class="hizli-sec" role="group" aria-label="Hızlı seçim">${SINIR_SECENEK.map(n => `<button type="button" class="${sinirDuzelt(P.ayar.sinir) === n ? 'secili' : ''}" data-sinir="${n}"${n === 50 ? ' title="Önerilen"' : ''}>${n}${n === 50 ? ' ★' : ''}</button>`).join('')}</span>
-        <small class="soluk">Günlük rutinde sorulacak en fazla soru (${SINIR_MIN}–${SINIR_MAX}, önerilen 50). Fazlası yarına kalır, böylece tekrarlar seni bunaltmaz.</small></label>
-      <label>Ses
-        <select name="ses"><option value="">Otomatik (İngiliz İngilizcesi öncelikli)</option>
-        ${sesler.map(v => `<option value="${esc(v.name)}" ${v.name === P.ayar.ses ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
-      <label>Konuşma hızı <input type="range" name="hiz" min="0.6" max="1.2" step="0.05" value="${P.ayar.hiz}"></label>
-      <label class="yan"><input type="checkbox" name="yds" ${P.ayar.yds !== false ? 'checked' : ''}> Günlük rutinin sonunda 5 YDS / YÖKDİL tarzı soru sor</label>
-      <label class="yan"><input type="checkbox" name="otoSes" ${P.ayar.otoSes ? 'checked' : ''}> Kelimeleri otomatik seslendir</label>
-      <div class="butonlar"><button class="ana-btn">Kaydet</button><button type="button" class="btn" data-oku="This is how I sound.">Sesi dene</button></div>
+    <p class="soluk kucuk">Değişiklikler anında kaydedilir.</p>
+    <form id="ayarForm" class="ayar-form" onsubmit="return false">
+      <h3 class="ayar-baslik">Günlük çalışma</h3>
+      <div class="ayar-grup">
+        <div class="ayar-satir">
+          <label for="aGunluk"><b>Günlük yeni kelime</b><small>Her gün tanışacağın yeni kelime sayısı (0–50)</small></label>
+          <input id="aGunluk" type="number" name="gunluk" min="0" max="50" inputmode="numeric" value="${P.ayar.gunluk}">
+        </div>
+        <div class="ayar-satir sarar">
+          <label for="aSinir"><b>Günlük soru sınırı</b><small>Fazlası yarına kalır, böylece tekrarlar seni bunaltmaz (${SINIR_MIN}–${SINIR_MAX}, önerilen 50)</small></label>
+          <input id="aSinir" type="number" name="sinir" min="${SINIR_MIN}" max="${SINIR_MAX}" step="1" inputmode="numeric" value="${sinirDuzelt(P.ayar.sinir)}" required>
+          <span class="hizli-sec" role="group" aria-label="Hızlı seçim">${SINIR_SECENEK.map(n => `<button type="button" class="${sinirDuzelt(P.ayar.sinir) === n ? 'secili' : ''}" data-sinir="${n}"${n === 50 ? ' title="Önerilen"' : ''}>${n}${n === 50 ? ' ★' : ''}</button>`).join('')}</span>
+        </div>
+        <div class="ayar-satir">${anahtarHtml('yds', '<b>YDS / YÖKDİL soruları</b><small>Günlük rutinin sonunda 5 sınav tarzı soru</small>')}</div>
+      </div>
+
+      <h3 class="ayar-baslik">Telaffuz</h3>
+      <div class="ayar-grup">
+        <div class="ayar-satir">
+          <label for="aSes"><b>Ses</b></label>
+          <select id="aSes" name="ses"><option value="">Otomatik (İngiliz İngilizcesi öncelikli)</option>
+          ${sesler.map(v => `<option value="${esc(v.name)}" ${v.name === P.ayar.ses ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
+        </div>
+        <div class="ayar-satir">
+          <label for="aHiz"><b>Konuşma hızı</b></label>
+          <span class="ayar-kontrol"><input id="aHiz" type="range" name="hiz" min="0.6" max="1.2" step="0.05" value="${P.ayar.hiz}"><button type="button" class="btn kucuk" data-oku="This is how I sound.">▶ Dene</button></span>
+        </div>
+        <div class="ayar-satir">${anahtarHtml('otoSes', '<b>Kelimeleri otomatik seslendir</b><small>Yeni kelime ve cevaplardan sonra kelimeyi okur</small>')}</div>
+      </div>
     </form>
-    <h2>Sesler ve alıştırma davranışı</h2>
-    <p class="soluk kucuk">Bu anahtarlar anında kaydedilir; ayrıca Kaydet'e basman gerekmez.</p>
-    <div class="anahtar-liste">
-      ${Efekt.destek ? `${anahtarHtml('efekt', 'Doğru, yanlış ve kutlama sesleri')}
-      <span class="butonlar"><button type="button" class="btn kucuk" data-efekt="dogru">Doğru</button><button type="button" class="btn kucuk" data-efekt="yanlis">Yanlış</button><button type="button" class="btn kucuk" data-efekt="rozet">Rozet</button><button type="button" class="btn kucuk" data-efekt="tamam">Oturum sonu</button></span>` : ''}
-      ${anahtarHtml('otoGecis', 'Eşleştirmede kelime seçince otomatik sonraki satıra geç')}
+
+    <h3 class="ayar-baslik">Sesler ve alıştırma</h3>
+    <div class="ayar-grup">
+      ${Efekt.destek ? `<div class="ayar-satir sarar">${anahtarHtml('efekt', '<b>Doğru, yanlış ve kutlama sesleri</b><small>iPhone&#39;da sessiz mod açıksa duyulmayabilir</small>')}
+        <span class="efekt-dene"><span class="soluk kucuk">Dinle:</span><button type="button" class="btn kucuk" data-efekt="dogru">Doğru</button><button type="button" class="btn kucuk" data-efekt="yanlis">Yanlış</button><button type="button" class="btn kucuk" data-efekt="rozet">Rozet</button><button type="button" class="btn kucuk" data-efekt="tamam">Oturum sonu</button></span></div>` : ''}
+      <div class="ayar-satir">${anahtarHtml('otoGecis', '<b>Eşleştirmede otomatik geçiş</b><small>Kelime seçince sıradaki boş satıra geçer</small>')}</div>
     </div>
-    <p class="soluk kucuk">iPhone'da sessiz modu açıksa efekt sesleri duyulmayabilir.</p>
     ${!Ses.var() ? '<p class="uyari">Bu tarayıcıda İngilizce ses bulunamadı. Dinleme alıştırmaları yazılı olarak sorulacak.</p>' : ''}
   </section>
   <section class="panel">
@@ -1302,16 +1317,19 @@ function ekranAyar() {
   // Günlük soru sınırı: hızlı seçim düğmeleri kutuyu doldurur; elle yazılan değerle seçili düğme eşlenir
   const sinirInp = $('#ayarForm [name=sinir]');
   const sinirIsaretle = () => document.querySelectorAll('[data-sinir]').forEach(b => b.classList.toggle('secili', +b.dataset.sinir === +sinirInp.value));
-  document.querySelectorAll('[data-sinir]').forEach(b => b.onclick = e => { e.preventDefault(); sinirInp.value = b.dataset.sinir; sinirIsaretle(); });
+  document.querySelectorAll('[data-sinir]').forEach(b => b.onclick = e => { e.preventDefault(); sinirInp.value = b.dataset.sinir; sinirIsaretle(); formKaydet(); });
   sinirInp.addEventListener('input', sinirIsaretle);
-  $('#ayarForm').onsubmit = e => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    P.ayar.gunluk = Math.max(0, Math.min(50, +f.get('gunluk') || 0));
+  // Sayılar, ses ve hız değişince anında kaydedilir (anahtarlar kendi dinleyicileriyle kaydedilir)
+  const formKaydet = sessiz => {
+    const f = new FormData($('#ayarForm'));
+    P.ayar.gunluk = Math.max(0, Math.min(50, Math.round(+f.get('gunluk') || 0)));
     P.ayar.sinir = sinirDuzelt(f.get('sinir'));
-    P.ayar.ses = f.get('ses'); P.ayar.hiz = +f.get('hiz'); P.ayar.otoSes = !!f.get('otoSes'); P.ayar.yds = !!f.get('yds');
-    kaydet(); bildir('Ayarlar kaydedildi');
+    P.ayar.ses = f.get('ses'); P.ayar.hiz = +f.get('hiz');
+    $('#ayarForm [name=gunluk]').value = P.ayar.gunluk; sinirInp.value = P.ayar.sinir; sinirIsaretle();
+    kaydet(); if (!sessiz) bildir('Kaydedildi');
   };
+  $('#ayarForm').addEventListener('change', e => { if (!e.target.closest('[data-anahtar]')) formKaydet(); });
+  $('#ayarForm').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=number]')) { e.preventDefault(); e.target.blur(); } });
   // Tema seçimi
   document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
     P.ayar.tema = b.dataset.tema; temaUygula(); kaydet();

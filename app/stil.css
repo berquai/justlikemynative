@@ -819,3 +819,32 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
   .banka .cip { padding: .38rem .7rem; font-size: .92rem; }
 }
 .rehber-not a, .vk-not a { color: var(--vurgu); }
+
+/* ---------- Ayarlar: gruplu satırlar ---------- */
+.ayar-form { display: block; }
+.ayar-baslik { margin: 1.4rem 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--soluk); }
+.ayar-grup { border: 1px solid var(--cizgi); border-radius: 12px; background: var(--yuzey); max-width: 46rem; }
+.ayar-satir { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1.2rem; padding: .8rem 1rem; }
+.ayar-satir + .ayar-satir { border-top: 1px solid var(--cizgi); }
+.ayar-satir > label, .ayar-satir .anahtar { display: grid; gap: .1rem; font-size: .95rem; }
+.ayar-satir b { font-weight: 600; }
+.ayar-satir small { color: var(--soluk); font-size: .82rem; line-height: 1.35; font-weight: 400; }
+.ayar-satir input[type=number] { width: 5.5rem; text-align: center; }
+.ayar-satir select { max-width: 22rem; }
+.ayar-satir.sarar > .hizli-sec, .ayar-satir.sarar > .efekt-dene { grid-column: 1 / -1; margin-top: .1rem; }
+.ayar-kontrol { display: flex; align-items: center; gap: .6rem; }
+.ayar-kontrol input[type=range] { width: 11rem; }
+.efekt-dene { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.efekt-dene .soluk { margin-right: .1rem; }
+/* Anahtar: yazı solda, düğme sağda */
+.ayar-satir .anahtar { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 1.2rem; align-items: center; width: 100%; }
+.ayar-satir .anahtar b { grid-column: 1; grid-row: 1; }
+.ayar-satir .anahtar small { grid-column: 1; grid-row: 2; }
+.ayar-satir .anahtar .anahtar-ray { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 600px) {
+  .ayar-satir { padding: .75rem .85rem; }
+  .ayar-satir:has(select), .ayar-satir:has(.ayar-kontrol) { grid-template-columns: 1fr; }
+  .ayar-satir select { max-width: none; width: 100%; }
+  .ayar-satir input[type=number] { width: 4.6rem; }
+  .ayar-kontrol input[type=range] { flex: 1; width: auto; }
+}

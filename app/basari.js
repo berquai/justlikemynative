@@ -98,7 +98,7 @@ const Basari = (() => {
     d.querySelector('.kapat-x').onclick = kapat;
     d.querySelector('[data-git]').addEventListener('click', kapat);
     setTimeout(kapat, 9000);
-    if (Ses.var() && ilk) { /* ses yok: dil çalışmasını bölmeyelim */ }
+    Efekt.cal('rozet');
   }
 
   function rozetIkon(r, kazanildi) {

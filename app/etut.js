@@ -286,6 +286,7 @@ const Etut = (() => {
     if (!o) return;
     o.bitti = true; clearInterval(saat); saat = null;
     kaydet(); Basari.kontrol();
+    if (o.kayit.length) Efekt.cal('tamam');
     const karne = Karne.html(o.kayit, { baslik: 'Etüt karnesi', sure: `${sureMetni(o.gecen)} çalıştın` });
     ana().innerHTML = `<section class="sahne genis">
       <h1>Etüt tamamlandı 🎓</h1>

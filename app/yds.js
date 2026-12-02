@@ -184,6 +184,7 @@ const OyunParcacik = (() => {
     document.querySelectorAll('.pt-sec').forEach(b => b.onclick = () => {
       if (bitti) return; bitti = true;
       const ok = b.dataset.p === x.parca;
+      Efekt.cevap(ok);
       document.querySelectorAll('.pt-sec').forEach(y => { y.disabled = true; if (y.dataset.p === x.parca) y.classList.add('dogru'); else if (y === b) y.classList.add('yanlis'); });
       if (ok) { puan += 10 + seri * 2; seri++; P.oyun.parcacik = (P.oyun.parcacik || 0) + 1; kaydet(); Basari.kontrol(); } else seri = 0;
       sayac++;

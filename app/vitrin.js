@@ -33,9 +33,12 @@ const IKON = {
 const ikon = (ad, s = '') => `<svg class="ikon ${s}" viewBox="0 0 24 24" aria-hidden="true">${IKON[ad] || ''}</svg>`;
 const logoImg = (boy = 64, s = '') => `<img class="logo-img ${s}" src="app/ikon.svg" width="${boy}" height="${boy}" alt="">`;
 
-/* ================= Ana ekrana ekleme rehberi ================= */
+/* ================= Ana ekrana ekleme rehberi =================
+   Chrome / Edge / Android'de tarayıcı "yükle" penceresini kendisi açabilir (beforeinstallprompt).
+   iPhone'da Apple buna izin vermez; bu yüzden aynı düğme orada resimli, adım adım bir rehber açar. */
 const Kurulum = (() => {
   let olay = null;
+  const BANT_LS = 'anadilimgibi.kurulumBant'; // telefondaki hatırlatma bandı kapatıldı mı (yalnızca bu cihaz)
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); olay = e; tazele(); });
   window.addEventListener('appinstalled', () => { olay = null; bildir('AnadilimGibi ana ekrana eklendi'); tazele(); });
   const yuklu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -45,55 +48,144 @@ const Kurulum = (() => {
     if (/Android/i.test(ua)) return 'android';
     return 'masaustu';
   }
+  // Instagram, Facebook, TikTok… içindeki tarayıcılarda ana ekrana ekleme seçeneği yoktur
+  function tarayici() {
+    const ua = navigator.userAgent;
+    if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Twitter|TikTok|Bytedance|musical_ly|Snapchat|LinkedInApp|Line\/|GSA\/|; wv\)/i.test(ua)) return 'uygulamaIci';
+    if (/CriOS/i.test(ua)) return 'chrome';
+    if (/FxiOS/i.test(ua)) return 'firefox';
+    if (/EdgiOS/i.test(ua)) return 'edge';
+    if (/SamsungBrowser/i.test(ua)) return 'samsung';
+    return 'varsayilan';
+  }
+  const telefon = () => cihaz() !== 'masaustu';
   function tazele() { document.querySelectorAll('[data-kurulum]').forEach(el => { el.outerHTML = html(el.dataset.kurulum); }); bagla(); }
+
+  /* --- Ekranda görülecek düğmelerin küçük benzerleri (rehberde "bunu ara" diye gösterilir) --- */
+  const IOS_PAYLAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H6a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18 10h-1"/></svg>';
+  const IOS_EKLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+  const UC_NOKTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
+  const DIK_NOKTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg>';
+  const m = {
+    safariCubuk: `<div class="km km-cubuk"><span class="km-d">‹</span><span class="km-adres">🔒 anadilimgibi.com</span><span class="km-d km-isaret">${UC_NOKTA}</span></div>
+      <div class="km-veya">ya da eski iOS sürümlerinde</div>
+      <div class="km km-cubuk"><span class="km-d">‹</span><span class="km-d">›</span><span class="km-d km-isaret">${IOS_PAYLAS}</span><span class="km-d">▢▢</span><span class="km-d">⧉</span></div>`,
+    paylasSatir: `<div class="km km-menu"><span class="km-satir soluk">Yer İşareti Ekle</span><span class="km-satir km-isaret">Paylaş <span class="km-ikon">${IOS_PAYLAS}</span></span><span class="km-satir soluk">Sayfada Bul</span></div>`,
+    eklemeSatir: `<div class="km km-menu"><span class="km-satir soluk">Kopyala</span><span class="km-satir soluk">Okuma Listesine Ekle</span><span class="km-satir km-isaret">Ana Ekrana Ekle <span class="km-ikon">${IOS_EKLE}</span></span><span class="km-satir soluk">Daha Fazla…</span></div>`,
+    ekleBaslik: `<div class="km km-baslik"><span class="soluk">Vazgeç</span><b>Ana Ekrana Ekle</b><span class="km-isaret km-yazi">Ekle</span></div>
+      <div class="km km-anahtar"><span>Web Uygulaması Olarak Aç</span><span class="km-sw" aria-hidden="true"></span></div>`,
+    simge: `<div class="km-simge">${logoImg(54)}<span>AnadilimGibi</span></div>`,
+    chromeIos: `<div class="km km-cubuk"><span class="km-adres">anadilimgibi.com</span><span class="km-d km-isaret">${IOS_PAYLAS}</span></div>`,
+    androidMenu: `<div class="km km-cubuk"><span class="km-adres">🔒 anadilimgibi.com</span><span class="km-d km-isaret">${DIK_NOKTA}</span></div>`,
+    androidSatir: `<div class="km km-menu"><span class="km-satir soluk">Yeni sekme</span><span class="km-satir km-isaret">Ana ekrana ekle / Uygulamayı yükle</span><span class="km-satir soluk">Ayarlar</span></div>`,
+  };
+
+  // Kısa liste (kartta) ve ayrıntılı rehber (pencerede) aynı yerden üretilir
   function adimlar() {
-    const c = cihaz();
-    if (c === 'ios') return {
-      baslik: 'iPhone ve iPad (Safari)',
-      liste: [
-        `Bu sayfayı <b>Safari</b>'de aç.`,
-        `Alttaki (iPad'de üstteki) <b>Paylaş</b> düğmesine ${ikon('paylas', 'satir-ici')} dokun.`,
-        `Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'yi ${ikon('arti', 'satir-ici')} seç.`,
-        `Sağ üstteki <b>Ekle</b>'ye dokun. Simge ana ekranında belirir.`,
-      ],
-    };
+    const c = cihaz(), t = tarayici();
+    const disariAc = c === 'ios'
+      ? { k: `Önce sayfayı <b>Safari</b>'de aç.`, u: `Bu sayfayı bir uygulamanın (Instagram, Facebook, TikTok…) içinden açmışsın; orada ana ekrana ekleme seçeneği yoktur. Sağ üstteki ya da sağ alttaki <b>•••</b> menüsüne dokun ve <b>Safari'de aç</b> / <b>Tarayıcıda aç</b>'ı seç. Ardından bu rehberi Safari'de yeniden aç.` }
+      : { k: `Önce sayfayı <b>Chrome</b>'da aç.`, u: `Bu sayfayı bir uygulamanın (Instagram, Facebook, TikTok…) içinden açmışsın; orada ana ekrana ekleme seçeneği yoktur. Sağ üstteki <b>⋮</b> menüsüne dokun ve <b>Chrome'da aç</b> / <b>Tarayıcıda aç</b>'ı seç.` };
+    if (c === 'ios') {
+      const bitis = { k: `Ana ekranındaki <b>AnadilimGibi</b> simgesinden aç.`, u: `Bundan sonra uygulamayı hep bu simgeden aç: tam ekran açılır, internet yokken de çalışır.`, g: m.simge };
+      if (t === 'chrome' || t === 'edge' || t === 'firefox') {
+        const ad = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox' }[t];
+        return {
+          baslik: `iPhone ve iPad (${ad})`,
+          liste: [
+            { k: `Adres çubuğundaki <b>Paylaş</b> düğmesine ${ikon('paylas', 'satir-ici')} dokun.`, u: `${ad}'da Paylaş düğmesi genellikle adres çubuğunun sağındadır. Göremiyorsan önce sağ alttaki <b>•••</b> menüsüne dokun, sonra <b>Paylaş</b>'ı seç.`, g: m.chromeIos },
+            { k: `Açılan listede <b>Ana Ekrana Ekle</b>'yi seç.`, u: `Listeyi yukarı kaydırman gerekebilir. Seçenek yoksa listenin altındaki <b>Daha Fazla</b>'ya dokun.`, g: m.eklemeSatir },
+            { k: `Sağ üstteki <b>Ekle</b>'ye dokun.`, u: `İsim kutusunda “AnadilimGibi” yazar, değiştirmene gerek yok.`, g: m.ekleBaslik },
+            bitis,
+          ],
+          not: `Bu adımlar çıkmıyorsa sayfayı <b>Safari</b>'de açıp aynı rehberi izle; iPhone'da en sorunsuz yol Safari'dir.`,
+        };
+      }
+      return {
+        baslik: t === 'uygulamaIci' ? 'iPhone ve iPad' : 'iPhone ve iPad (Safari)',
+        liste: [
+          ...(t === 'uygulamaIci' ? [disariAc] : []),
+          { k: `Ekranın altındaki <b>•••</b> düğmesine, ardından <b>Paylaş</b>'a ${ikon('paylas', 'satir-ici')} dokun.`, u: `Alttaki çubukta yukarı oklu kare biçimindeki <b>Paylaş</b> simgesini doğrudan görüyorsan ona dokunman yeterli (eski iOS sürümleri). iPad'de bu düğmeler ekranın üstündedir. Çubuğu göremiyorsan sayfayı biraz aşağı kaydır, çubuk geri gelir.`, g: m.safariCubuk + m.paylasSatir },
+          { k: `Açılan pencereyi yukarı kaydırıp <b>Ana Ekrana Ekle</b>'yi ${ikon('arti', 'satir-ici')} seç.`, u: `Seçenek ilk bakışta görünmeyebilir; listeyi parmağınla yukarı it. Yine de yoksa en alttaki <b>Daha Fazla</b> ya da <b>Eylemleri Düzenle</b>'ye dokun ve <b>Ana Ekrana Ekle</b>'yi listeye ekle.`, g: m.eklemeSatir },
+          { k: `Sağ üstteki <b>Ekle</b>'ye dokun.`, u: `<b>Web Uygulaması Olarak Aç</b> anahtarı görünürse açık kalsın. İsim kutusunda “AnadilimGibi” yazar, değiştirmene gerek yok.`, g: m.ekleBaslik },
+          bitis,
+        ],
+        not: `<b>Önemli:</b> iPhone'da ana ekrandan açılan uygulama, Safari'den ayrı bir hafıza kullanır. Safari'de çalışmaya başladıysan ilerlemeni taşımak için önce <b>Ayarlar</b>'dan Google ile giriş yap (eşitleme), ardından ana ekrandaki uygulamada da aynı hesapla giriş yap. Giriş yapmak istemezsen Safari'de <b>Yedeği indir</b>, uygulamada <b>Yedekten yükle</b>.`,
+      };
+    }
     if (c === 'android') return {
-      baslik: 'Android (Chrome)',
+      baslik: t === 'samsung' ? 'Android (Samsung Internet)' : 'Android (Chrome)',
       liste: [
-        `Bu sayfayı <b>Chrome</b>'da aç.`,
-        `Sağ üstteki <b>⋮</b> menüsüne ${ikon('menu', 'satir-ici')} dokun.`,
-        `<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.`,
-        `<b>Yükle</b>'ye dokun. Simge ana ekranında ve uygulama listende belirir.`,
+        ...(t === 'uygulamaIci' ? [disariAc] : []),
+        t === 'samsung'
+          ? { k: `Alttaki <b>≡</b> menüsüne dokun.`, u: `Menü düğmesi ekranın sağ altındadır.` }
+          : { k: `Sağ üstteki <b>⋮</b> menüsüne ${ikon('menu', 'satir-ici')} dokun.`, u: `Adres çubuğunun en sağındaki üç noktadır.`, g: m.androidMenu },
+        t === 'samsung'
+          ? { k: `<b>Sayfa ekle</b> › <b>Ana ekran</b>'ı seç.`, u: `` }
+          : { k: `<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.`, u: `Telefonuna göre bu seçeneğin adı biraz farklı olabilir.`, g: m.androidSatir },
+        { k: `<b>Yükle</b> ya da <b>Ekle</b>'ye dokun.`, u: `Simge ana ekranında ve uygulama listende belirir. Bundan sonra uygulamayı hep bu simgeden aç.`, g: m.simge },
       ],
     };
     return {
       baslik: 'Bilgisayar (Chrome ya da Edge)',
       liste: [
-        `Adres çubuğunun sağındaki <b>Yükle</b> simgesine tıkla (Edge'de <b>…</b> menüsü › Uygulamalar › <b>Bu siteyi uygulama olarak yükle</b>).`,
-        `<b>Yükle</b>'yi onayla. AnadilimGibi kendi penceresinde açılır.`,
-        `Telefonunda bu sayfayı açtığında o telefona uygun adımlar görünür.`,
+        { k: `Adres çubuğunun sağındaki <b>Yükle</b> simgesine tıkla.`, u: `Edge'de <b>…</b> menüsü › Uygulamalar › <b>Bu siteyi uygulama olarak yükle</b>. Safari'de (Mac) <b>Dosya</b> › <b>Dock'a Ekle</b>.` },
+        { k: `<b>Yükle</b>'yi onayla. AnadilimGibi kendi penceresinde açılır.`, u: `` },
+        { k: `Telefonunda bu sayfayı açtığında o telefona uygun adımlar görünür.`, u: `` },
       ],
     };
   }
+
+  // Ayrıntılı, resimli rehber penceresi
+  function rehberAc() {
+    const a = adimlar();
+    const { el, kapat } = modal(`<button class="kapat-x" data-kapat aria-label="Kapat">×</button>
+      <div class="rehber">
+        <div class="kurulum-ust">${logoImg(44)}<div><h2>Ana ekrana ekle</h2><span class="soluk">${a.baslik} · yaklaşık 20 saniye</span></div></div>
+        <p class="soluk">Adımları sırayla izle. Her adımın altında, ekranında arayacağın düğmenin bir benzeri var; <span class="km-isaret-ornek">yeşil çerçeveli</span> olana dokun.</p>
+        <ol class="rehber-adim">${a.liste.map(x => `<li><p>${x.k}</p>${x.u ? `<p class="soluk kucuk">${x.u}</p>` : ''}${x.g ? `<div class="km-alan">${x.g}</div>` : ''}</li>`).join('')}</ol>
+        ${a.not ? `<p class="bilgi kucuk">${a.not}</p>` : ''}
+        <div class="butonlar orta"><button class="ana-btn" data-kapat>Tamam</button></div>
+      </div>`);
+    el.querySelector('.modal-ic').style.position = 'relative';
+    return kapat;
+  }
+
   function html(tur = 'kart') {
     if (yuklu()) return tur === 'kilavuz' ? `<div data-kurulum="${tur}"><p class="bilgi">AnadilimGibi şu an uygulama olarak açık; ana ekrana zaten eklemişsin. 👍</p></div>` : `<div data-kurulum="${tur}" hidden></div>`;
     const a = adimlar();
     return `<div class="kurulum" data-kurulum="${tur}">
       <div class="kurulum-ust">${logoImg(48)}<div><b>Ana ekrana ekle</b><span class="soluk">Bir uygulama gibi tek dokunuşla aç, internet yokken de çalış.</span></div>
-        ${olay ? `<button class="ana-btn" data-yukle>${ikon('arti')} Ana ekrana ekle</button>` : ''}</div>
+        <button class="ana-btn" data-yukle>${ikon('arti')} Ana ekrana ekle</button></div>
       <p class="kucuk"><b>${a.baslik}</b></p>
-      <ol class="kurulum-adim">${a.liste.map(x => `<li>${x}</li>`).join('')}</ol>
+      <ol class="kurulum-adim">${a.liste.map(x => `<li>${x.k}</li>`).join('')}</ol>
+      ${olay ? '' : `<button class="link" data-rehber>Resimli, adım adım anlatımı göster →</button>`}
     </div>`;
+  }
+  // Telefonda Bugün ekranındaki küçük hatırlatma (kapatılabilir)
+  function bantHtml() {
+    let kapali = false; try { kapali = localStorage.getItem(BANT_LS) === '0'; } catch (e) { }
+    if (yuklu() || !telefon() || kapali) return '';
+    return `<div class="kurulum-bant" id="kurulumBant">${logoImg(34)}
+      <span><b>Ana ekrana ekle</b><small class="soluk">Uygulama gibi tek dokunuşla aç.</small></span>
+      <button class="ana-btn kucuk" data-yukle>Nasıl?</button>
+      <button class="kapat-x" data-bant-kapat title="Bir daha gösterme" aria-label="Hatırlatmayı kapat">×</button></div>`;
   }
   function bagla() {
     document.querySelectorAll('[data-yukle]').forEach(b => b.onclick = async () => {
-      if (!olay) return;
+      if (!olay) return rehberAc();
       olay.prompt();
       try { await olay.userChoice; } catch (e) { }
       olay = null; tazele();
     });
+    document.querySelectorAll('[data-rehber]').forEach(b => b.onclick = rehberAc);
+    document.querySelectorAll('[data-bant-kapat]').forEach(b => b.onclick = () => {
+      try { localStorage.setItem(BANT_LS, '0'); } catch (e) { }
+      b.closest('.kurulum-bant')?.remove();
+      bildir('İstediğin zaman Ayarlar ya da Kılavuz\'dan ekleyebilirsin');
+    });
   }
-  return { html, bagla, yuklu, cihaz };
+  return { html, bantHtml, bagla, yuklu, cihaz, rehberAc };
 })();
 
 /* ================= Günün kelimesi ================= */
@@ -186,6 +278,7 @@ function ekranKarsilama() {
         <button class="ana-btn buyuk-btn" id="hadiBasla">Hadi başla ${ikon('ok')}</button>
         <button class="btn buyuk-btn" data-git="kilavuz">Nasıl çalışır?</button>
       </div>
+      <p class="vk-not">📖 Başlamadan önce <a href="#kilavuz" data-git="kilavuz">Kullanım Kılavuzu</a>'na, <a href="gizlilik.html">Gizlilik</a> ve <a href="kosullar.html">Kullanım Koşulları</a> sayfalarına göz atmanı öneririm.</p>
     </div>
     <div class="vk-gorsel">
       ${logoImg(132, 'vk-logo')}

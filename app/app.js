@@ -201,14 +201,26 @@ const Ses = (() => {
   function doldur() { if (var_) sesler = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); }
   // Sesler bazı tarayıcılarda geç yüklenir; Etüt seçim ekranı açıksa dikte/gölgeleme seçenekleri güncellensin
   if (var_) { doldur(); speechSynthesis.onvoiceschanged = () => { doldur(); if (typeof aktifEkran !== 'undefined' && aktifEkran === 'etut' && !Etut.aktif()) ekranEtut(); }; }
-  function oku(metin, hiz) {
-    if (!var_ || !metin) return;
-    speechSynthesis.cancel();
+  let gecikme = null, kilitli = false;
+  function soyle(metin, hiz) {
     const u = new SpeechSynthesisUtterance(metin);
     const v = sesler.find(v => v.name === P.ayar.ses) || sesler.find(v => /en-GB/i.test(v.lang)) || sesler[0];
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
     u.rate = hiz || P.ayar.hiz || 0.95;
     speechSynthesis.speak(u);
+  }
+  function oku(metin, hiz) {
+    if (!var_ || !metin) return;
+    clearTimeout(gecikme); gecikme = null;
+    speechSynthesis.cancel();
+    // Doğru/yanlış sesi çalıyorsa telaffuz onun bitmesini bekler; ikisi üst üste binmesin
+    const bekle = typeof Efekt !== 'undefined' ? Efekt.kalan() : 0;
+    if (bekle <= 0) { soyle(metin, hiz); return; }
+    // iPhone'da konuşma ilk kez bir dokunuş sırasında başlamalı: sessiz bir "boş" cümleyle izni al
+    if (!kilitli) { kilitli = true; try { const s = new SpeechSynthesisUtterance(' '); s.volume = 0; speechSynthesis.speak(s); } catch (e) {} }
+    // Bu arada rozet gibi daha uzun bir ses başlarsa onu da bekle
+    const dene = ms => { gecikme = setTimeout(() => { const k = Efekt.kalan(); if (k > 30) return dene(k); gecikme = null; soyle(metin, hiz); }, ms); };
+    dene(bekle);
   }
   return { oku, liste: () => sesler, var: () => var_ && sesler.length > 0 };
 })();
@@ -221,7 +233,11 @@ document.addEventListener('click', e => {
    ses dosyası yok, telif sorunu yok, indirme yükü yok. Ayarlar'dan ya da alıştırma altındaki anahtardan kapatılabilir. */
 const Efekt = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, cikis = null, bekleyen = null;
+  let ctx = null, cikis = null, bekleyen = null, bitis = 0;
+  // Her sesin yaklaşık süresi (ms); telaffuz bu süre dolunca başlar
+  const SURE = { dogru: 380, yanlis: 470, rozet: 1150, tamam: 1100 };
+  const ayir = ad => { bitis = Math.max(bitis, performance.now() + (SURE[ad] || 0) + 60); };
+  const kalan = () => Math.max(0, bitis - performance.now());
   const acik = () => !!AC && P?.ayar?.efekt !== false;
   function hazir() {
     if (!acik()) return null;
@@ -267,15 +283,17 @@ const Efekt = (() => {
   };
   function cal(ad) {
     const c = hazir(); if (!c || !SESLER[ad]) return;
+    ayir(ad);
     try { SESLER[ad](c.currentTime + 0.02); } catch (e) { /* ses çalınamadıysa sessizce geç */ }
   }
   // Aynı anda gelen cevaplar (eşleştirmede bütün satırlar birden) tek ses çalar: hepsi doğruysa "doğru"
   function cevap(dogru) {
     if (bekleyen !== null) { bekleyen = bekleyen && dogru; return; }
     bekleyen = dogru;
+    if (acik() && AC) ayir('yanlis'); // en uzun cevap sesi kadar yer ayır
     queueMicrotask(() => { const d = bekleyen; bekleyen = null; cal(d ? 'dogru' : 'yanlis'); });
   }
-  return { cal, cevap, destek: !!AC };
+  return { cal, cevap, kalan, destek: !!AC };
 })();
 
 // Alıştırma altındaki açma/kapama anahtarları (otomatik geçiş, sesler); seçim ayarlara kaydedilir

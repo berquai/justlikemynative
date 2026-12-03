@@ -925,3 +925,5 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
   .bm .butonlar > .btn, .bm .butonlar > .ana-btn { flex: 1 1 40%; }
 }
 .bm-zorluk[hidden] { display: none !important; }
+
+.zorluk-not { display: block; font-weight: 400; font-size: .78rem; color: var(--soluk); line-height: 1.35; max-width: 26em; }

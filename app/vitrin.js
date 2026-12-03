@@ -28,6 +28,9 @@ const IKON = {
   ok: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   paylas: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
   menu: '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>',
+  izgara: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  gunes: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  palet: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
   arti: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
 };
 const ikon = (ad, s = '') => `<svg class="ikon ${s}" viewBox="0 0 24 24" aria-hidden="true">${IKON[ad] || ''}</svg>`;
@@ -254,18 +257,21 @@ function ekranKarsilama() {
   const temel = [
     ['arti', 'Her gün birkaç yeni kelime öğren', 'Her gün yeni kelimelerle anlamı, telaffuzu ve örnek cümleleriyle tanış.'],
     ['takvim', 'Unutmayacak şekilde tekrar et', 'Aralıklı tekrar, her kelimeyi tam unutmak üzereyken yeniden sorar: 1, 3, 7, 14… gün sonra.'],
-    ['oyun', 'Oyunlarla pekiştir', 'Çiçek büyüt, karışık harfler, kelime eşleştirme ve parçacık tamamlama (phrasal verb) ile öğrendiklerini eğlenerek pekiştir.'],
+    ['oyun', 'Oyunlar ve bulmacalarla pekiştir', 'Çiçek büyüt, karışık harfler, kelime eşleştirme ve parçacık tamamlama; ekranda çözülen çengel bulmaca ve sözcük avı. Öğrendiklerini eğlenerek pekiştir.'],
     ['ses', 'Dinle, anla, telaffuzunu geliştir', 'Dikteyle duyduğunu hemen anla; gölgelemeyle cümleleri aynı ritimle tekrar ederek telaffuzunu geliştir.'],
   ];
   const ozellikler = [
     ['uc', 'Üç yönlü çalışma', 'Anlamını tanır, cümlenin içinde bulur, sonra kendin yazarsın. Kelime yalnızca tanıdık gelmez, gerçekten senin olur.'],
     ...(typeof ETUT_HAZIR !== 'undefined' && ETUT_HAZIR ? [['saat', 'Etüt Köşesi', 'Günlük rutinden bağımsız, süreli ve sınırsız çalışma: karışık alıştırma, dikte ya da gölgeleme. Sonunda yanlışlarını ve doğrularını gösteren bir karne.']] : []),
     ['kalem', 'Yazdır-Çöz', 'Çengel bulmaca, sözcük avı, boşluk doldurma… Kâğıda yazdır, kalemle çöz; sonuçlarını girince tekrar takvimin de güncellenir. Sınıf etkinlikleri için de çok uygun!'],
+    ['izgara', 'Bulmacalar', 'Çengel bulmaca ve sözcük avını ekranda çöz. Her bulmaca yalnızca bir kez üretilir; bitirdiğinde sonuçların tekrar takvimine işlenir.'],
     ['yds', 'YDS ve YÖKDİL tarzı sorular', 'Kelime boşluğu, bağlaç ve edat seçimi, cümle tamamlama ve eşdizim (collocation) soruları; beş seçenekli, özgün.'],
     ['miknatis', `${PARCACIK_AD} (phrasal verb)`, 'Phrasal verb\'leri oyunla öğren: give up, give in, give away… Aynı fiilin farklı anlamlarını yan yana gör.'],
     ['rozet', 'Başarılar, rozetler ve takvim', 'Taştan Efsane\'ye yedi seviyeli rozetler, seriler, öğrenme takvimi ve Şeref Tribünü emeğini görünür kılar.'],
     ['kitap', 'Düzenlenebilir sözlük', 'Kelime ekle, anlamı değiştir, kendi örneğini yaz. Sözlük senin çalışma defterine dönüşür.'],
     ['bulut', 'Cihazlar arası eşitleme', 'Google hesabınla giriş yap; telefonda başladığın yerden bilgisayarda devam et.'],
+    ['gunes', 'Günün kelimesi', 'Her gün ana sayfada yeni bir kelime: telaffuzu, örnek cümlesi ve eşdizimleriyle. Beğendiğini tek dokunuşla çalışma listene ekle.'],
+    ['palet', 'Sana uygun temalar', 'Açık ve koyu temalar, yüksek kontrast seçeneği ya da kendi belirlediğin renkler. Göz yormadan, istediğin görünümle çalış.'],
     ['ucak', 'İnternetsiz çalışma', 'Ana ekrana ekle; uçakta, metroda, internet yokken de kaldığın yerden devam et.'],
   ];
   ana().innerHTML = `

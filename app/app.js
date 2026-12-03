@@ -880,6 +880,19 @@ const KAGIT_TUR = {
 };
 let sonKagit = null;
 
+// Sözcük avı zorlukları: her seviye bir öncekinin yönlerini de içerir
+const SOZ_ZORLUK = {
+  kolay: ['Kolay: yalnızca → ve ↓', 'Kelimeler yalnızca soldan sağa ve yukarıdan aşağı yazılmıştır.'],
+  orta: ['Orta: çaprazlar da var', 'Kelimeler soldan sağa, yukarıdan aşağı ve soldan sağa okunan çaprazlarda gizlenmiştir.'],
+  zor: ['Zor: 8 yön, tersten de', 'Kelimeler 8 yönde gizlenmiş olabilir: sağdan sola, aşağıdan yukarı ve ters çaprazlar dahil.'],
+};
+const zorlukSecHtml = secili => `<select name="zorluk">${Object.entries(SOZ_ZORLUK).map(([k, [ad]]) => `<option value="${k}" ${secili === k ? 'selected' : ''}>${ad}</option>`).join('')}</select>
+  <small class="zorluk-not">${(SOZ_ZORLUK[secili] || SOZ_ZORLUK.orta)[1]}</small>`;
+document.addEventListener('change', e => {
+  if (e.target.name === 'zorluk' && e.target.nextElementSibling?.classList.contains('zorluk-not'))
+    e.target.nextElementSibling.textContent = SOZ_ZORLUK[e.target.value][1];
+});
+
 function kaynakKelimeler(kaynak, n, lv = '', tp = '') {
   const t = bugun();
   const tanisilan = etiketSuz(K.filter(k => P.w[k.id]), lv, tp);
@@ -930,11 +943,7 @@ function ekranKagit() {
           <option value="tr" ${a.ipucu === 'tr' ? 'selected' : ''}>Türkçe anlam</option>
         </select></label>
       <label class="soz-ayar">Sözcük avı zorluğu
-        <select name="zorluk">
-          <option value="kolay" ${a.zorluk === 'kolay' ? 'selected' : ''}>Kolay (→ ↓)</option>
-          <option value="orta" ${a.zorluk === 'orta' ? 'selected' : ''}>Orta (+ çapraz)</option>
-          <option value="zor" ${a.zorluk === 'zor' ? 'selected' : ''}>Zor (+ ters yönler)</option>
-        </select></label>
+        ${zorlukSecHtml(a.zorluk)}</label>
       <div class="butonlar"><button class="ana-btn">Bulmacayı oluştur</button></div>
     </form>
   </section>
@@ -1050,7 +1059,7 @@ function kagitKur(f, kelimeler, tarih) {
     iz = 'soz:' + s.grid.map(sat => sat.join('')).join('');
     const tablo = cozumlu => `<div class="k-soz" style="grid-template-columns:repeat(${s.n},var(--hucre))">${s.grid.map((sat, r) => sat.map((x, c) =>
       `<div class="${cozumlu && s.cozum.has(r + ',' + c) ? 'isik' : ''}">${x}</div>`).join('')).join('')}</div>`;
-    govde = baslik('Önce her ipucunun İngilizce karşılığını yanına yaz, sonra tabloda bul ve çiz. Çok kelimeli ifadeler bitişik yazılmıştır.')
+    govde = baslik('Önce her ipucunun İngilizce karşılığını yanına yaz, sonra tabloda bul ve çiz. Çok kelimeli ifadeler bitişik yazılmıştır. ' + (SOZ_ZORLUK[f.zorluk] || SOZ_ZORLUK.orta)[1])
       + tablo(false) + `<ol class="k-soz-ipucu">${s.yerlesen.map(y => `<li>${kagitIpucu(y.k, f.ipucu, true)} <span class="desen">${Metin.desen(y.k.w)}</span> <span class="yazi-cizgi"></span></li>`).join('')}</ol>`;
     cevap = tablo(true) + `<ol class="k-cevap-liste">${s.yerlesen.map(y => `<li><b>${esc(y.k.w)}</b> — ${esc(y.k.tr)}</li>`).join('')}</ol>`;
   } else {

@@ -34,7 +34,7 @@ const Bulmacalar = (() => {
         ${etiketSecimHtml(a.lv, a.tp)}
         <label>Kelime sayısı ${sec('adet', a.adet, [6, 8, 10, 12, 14].map(n => [n, n]))}</label>
         <label>İpucu ${sec('ipucu', a.ipucu, [['karisik', 'Karışık'], ['tr', 'Türkçe anlam'], ['d', 'İngilizce tanım'], ['c', 'Boşluklu cümle']])}</label>
-        <label class="bm-zorluk" ${a.tur === 'soz' ? '' : 'hidden'}>Zorluk ${sec('zorluk', a.zorluk, [['kolay', 'Kolay (→ ↓)'], ['orta', 'Orta (+ çapraz)'], ['zor', 'Zor (+ ters yönler)']])}</label>
+        <label class="bm-zorluk" ${a.tur === 'soz' ? '' : 'hidden'}>Zorluk ${zorlukSecHtml(a.zorluk)}</label>
         <button class="ana-btn">Yeni bulmaca</button>
       </form></details>
     </section>

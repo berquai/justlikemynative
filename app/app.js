@@ -324,7 +324,7 @@ document.addEventListener('keydown', e => {
   if (klavye && !e.ctrlKey && !e.metaKey && !e.altKey) klavye(e);
 });
 
-const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'oyun', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'karsilama'];
+const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'oyun', 'bulmaca', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'karsilama'];
 function git(ekran, gecmiseYaz = true) {
   // Telefonun geri tuşu uygulamadan çıkmak yerine önceki ekrana dönsün
   if (gecmiseYaz && ekran !== aktifEkran && EKRANLAR.includes(ekran)) history.pushState({ ekran }, '', '#' + ekran);
@@ -335,7 +335,7 @@ function git(ekran, gecmiseYaz = true) {
   const dahaIci = ['kagit', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz'].includes(ekran);
   document.querySelectorAll('.daha-ac').forEach(b => b.classList.toggle('aktif', dahaIci));
   dahaKapat();
-  ({ bugun: ekranBugun, calis: ekranCalis, kagit: ekranKagit, oyun: ekranOyun, sozluk: ekranSozluk, istatistik: ekranIstatistik,
+  ({ bugun: ekranBugun, calis: ekranCalis, kagit: ekranKagit, oyun: ekranOyun, bulmaca: Bulmacalar.ekran, sozluk: ekranSozluk, istatistik: ekranIstatistik,
     basari: ekranBasari, ayar: ekranAyar, hakkinda: ekranHakkinda, kilavuz: ekranKilavuz, karsilama: ekranKarsilama, etut: ekranEtut }[ekran] || ekranBugun)();
   window.scrollTo(0, 0);
 }
@@ -895,6 +895,7 @@ function kaynakKelimeler(kaynak, n, lv = '', tp = '') {
     l = karistir(tanisilan.filter(k => P.w[k.id].i === t));
   } else if (kaynak === 'zor') {
     l = tanisilan.filter(k => P.w[k.id].x > 0).sort((a, b) => P.w[b.id].x - P.w[a.id].x);
+    l = karistir(l.slice(0, Math.max(n * 2, n + 8))); // en zorlar arasından her seferinde farklı bir seçim
   } else l = karistir(tanisilan);
   return l.slice(0, n);
 }
@@ -906,7 +907,7 @@ function ekranKagit() {
   ana().innerHTML = `
   <section class="panel">
     <h1>Yazdır-Çöz</h1>
-    <p class="soluk">Bulmacayı hazırla, “Yazdır / PDF” ile çıktı al. Çözdükten sonra sonuçlarını buraya girersen tekrar takvimin de güncellenir.</p>
+    <p class="soluk">Bulmacayı hazırla; yazdır ya da PDF olarak kaydet, paylaş. Çözdükten sonra sonuçlarını buraya girersen tekrar takvimin de güncellenir. Ekranda çözmek istersen <a href="#bulmaca" data-git="bulmaca">Bulmacalar</a> bölümüne geç.</p>
     ${tanisilan < 6 ? `<p class="uyari">Henüz ${tanisilan} kelimeyle tanıştın. Tanıştığın kelimelerden bulmaca için en az 6 kelime gerekiyor; şimdilik “Bütün sözlükten” seçeneğini kullanabilirsin.</p>` : ''}
     <form id="kagitForm" class="form-izgara">
       <label>Bulmaca türü
@@ -938,8 +939,8 @@ function ekranKagit() {
     </form>
   </section>
   ${bekleyen.length ? `<section class="panel"><h2>Sonucu girilmemiş bulmacalar</h2>
-    <ul class="kagit-liste">${bekleyen.map(s => `<li><button class="sil-x" data-sil="${esc(s.kod)}" title="Bu bulmacayı sil" aria-label="${esc(s.kod)} bulmacasını sil">×</button>
-      <b>${esc(s.kod)}</b> ${esc(KAGIT_TUR[s.tur])} · ${s.ids.length} kelime · <span class="soluk">${esc(s.tarih)}</span>
+    <ul class="kagit-liste">${bekleyen.map(s => `<li><button class="sil-x" data-sil="${esc(s.kod)}" title="Bu bulmacayı sil" aria-label="${esc(kagitAd(s))} bulmacasını sil">×</button>
+      <b>${esc(KAGIT_TUR[s.tur])}</b> · ${s.ids.length} kelime · <span class="soluk">${esc(kagitAd(s).split(' · ')[1])}</span>
       <button class="btn kucuk" data-not="${esc(s.kod)}">Sonuçları gir</button> <button class="btn kucuk" data-tekrar="${esc(s.kod)}">Tekrar yazdır</button></li>`).join('')}</ul></section>` : ''}
   <section id="onizleme"></section>`;
   $('#kagitForm').onsubmit = e => {
@@ -953,10 +954,10 @@ function ekranKagit() {
   };
   document.querySelectorAll('[data-not]').forEach(b => b.onclick = () => notGir(b.dataset.not));
   document.querySelectorAll('[data-sil]').forEach(b => b.onclick = () => {
-    const kod = b.dataset.sil;
-    if (!confirm(`${kod} bulmacası listeden silinsin mi? Sonuçları girilmediği için tekrar takvimin etkilenmez.`)) return;
+    const kod = b.dataset.sil, s = P.kagit.find(x => x.kod === kod);
+    if (!s || !confirm(`“${kagitAd(s)}” listeden silinsin mi? Sonuçları girilmediği için tekrar takvimin etkilenmez.`)) return;
     P.kagit = P.kagit.filter(x => x.kod !== kod); kaydet();
-    bildir(`${kod} silindi`); ekranKagit();
+    bildir('Bulmaca silindi'); ekranKagit();
   });
   document.querySelectorAll('[data-tekrar]').forEach(b => b.onclick = () => {
     const s = P.kagit.find(x => x.kod === b.dataset.tekrar);
@@ -975,17 +976,51 @@ function kagitIpucu(k, tercih, izgara) {
   return esc(k.tr);
 }
 
+// Bulmacaların parmak izi: üretilen her bulmaca kaydedilir, aynısı bir daha üretilmez (cihazlar arasında eşitlenir).
+// Sabit bir tohum (seed) yok: kelime seçimi, yerleşim ve ipuçları tarayıcının rastgele sayı üretecinden gelir.
+function bulmacaIzi(s) { return hash(s).toString(36) + hash('#' + s).toString(36); }
+const izYeniMi = iz => !(P.bulmacaIz || []).includes(iz);
+function izEkle(iz) { (P.bulmacaIz ||= []).push(iz); if (P.bulmacaIz.length > 600) P.bulmacaIz = P.bulmacaIz.slice(-600); }
+
+// Kâğıt bulmacaların üst kısmındaki antet
+const kagitAntet = () => `<div class="k-antet"><img src="app/ikon.svg" width="42" height="42" alt="" data-pdf-logo>
+  <div class="k-antet-ad">Anadilim<span>Gibi</span><small>İngilizce kelime çalışma uygulaması</small></div>
+  <div class="k-antet-iletisim"><b>AnadilimGibi.com</b><br>${UYGULAMA.eposta}</div></div>`;
+const kagitAd = s => `${KAGIT_TUR[s.tur] || 'Bulmaca'} · ${s.tarih}${s.zaman ? ' ' + new Date(s.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : ''}`;
+
 function kagitUret(f, kelimeler) {
-  P.kagitNo = (P.kagitNo || 0) + 1;
-  const kod = 'B' + String(P.kagitNo).padStart(3, '0');
-  const tarih = new Date().toLocaleDateString('tr-TR');
-  let govde = '', cevap = '', ids = [], cIds = [];
-  const baslik = (alt) => `<header class="k-baslik"><div><h1>${KAGIT_TUR[f.tur]}</h1><p>${alt}</p></div><div class="k-kod">${kod}<br><small>${tarih}</small><br><small class="k-imza">${UYGULAMA.ad}</small></div></header>`;
+  const zaman = Date.now(), tarih = new Date(zaman).toLocaleDateString('tr-TR');
+  let b = null;
+  for (let d = 0; d < 30; d++) {
+    b = kagitKur(f, d ? karistir(kelimeler) : kelimeler, tarih);
+    if (izYeniMi(b.iz)) break;
+  }
+  if (!izYeniMi(b.iz)) {
+    $('#onizleme').innerHTML = `<p class="uyari">Bu kelimelerle daha önce üretilmemiş yeni bir bulmaca kalmadı. Kelime sayısını artır ya da başka bir kelime kaynağı seç.</p>`;
+    return;
+  }
+  izEkle(b.iz);
+  const imza = `<footer class="k-alt">AnadilimGibi.com · ${UYGULAMA.yazar} tarafından geliştirilmiştir</footer>`;
+  const html = `<div class="sayfa">${kagitAntet()}${b.govde}${imza}</div><div class="sayfa cevap-sayfa">${kagitAntet()}<header class="k-baslik"><div><h1>Cevap anahtarı</h1><p>${KAGIT_TUR[f.tur]}</p></div><div class="k-kod"><small>${tarih}</small></div></header>${b.cevap}${imza}</div>`;
+  const kayit = { kod: 'k' + zaman.toString(36) + Math.random().toString(36).slice(2, 6), zaman, tur: f.tur, cIds: b.cIds, tarih, gun: bugun(), ids: b.ids, html, notlandi: false };
+  P.kagit.push(kayit);
+  // eski bulmacaların görüntüsünü sakla ama dosyayı şişirme
+  P.kagit.forEach((s, i) => { if (i < P.kagit.length - 15) delete s.html; });
+  if (P.kagit.length > 60) P.kagit = P.kagit.slice(-60);
+  kaydet();
+  sonKagit = kayit;
+  onizlemeGoster(kayit);
+}
+
+function kagitKur(f, kelimeler, tarih) {
+  let govde = '', cevap = '', ids = [], cIds = [], iz = '';
+  const baslik = (alt) => `<header class="k-baslik"><div><h1>${KAGIT_TUR[f.tur]}</h1><p>${alt}</p></div><div class="k-kod"><small>${tarih}</small></div></header>`;
 
   if (f.tur === 'capraz' || f.tur === 'yerlestir') {
     const uygun = kelimeler.filter(k => Metin.izgarayaUygun(k.w)).slice(0, f.adet);
     const yer = Izgara.capraz(uygun.map(k => ({ ans: Metin.harfler(k.w), k })), { maxGen: 19, maxYuk: 22 });
     ids = yer.yerlesen.map(y => y.k.id);
+    iz = f.tur + ':' + yer.yerlesen.map(y => `${y.ans}@${y.r},${y.c}${y.yon}`).sort().join('|');
     const tablo = (cozumlu) => {
       let h = `<div class="k-izgara" style="grid-template-columns:repeat(${yer.gen},var(--hucre))">`;
       for (let r = 0; r < yer.yuk; r++) for (let c = 0; c < yer.gen; c++) {
@@ -1012,6 +1047,7 @@ function kagitUret(f, kelimeler) {
     const uygun = kelimeler.filter(k => Metin.izgarayaUygun(k.w) && Metin.harfler(k.w).length <= 14).slice(0, f.adet);
     const s = Izgara.soz(uygun.map(k => ({ ans: Metin.harfler(k.w), k })), { boyut: f.adet > 14 ? 15 : 13, zorluk: f.zorluk });
     ids = s.yerlesen.map(y => y.k.id);
+    iz = 'soz:' + s.grid.map(sat => sat.join('')).join('');
     const tablo = cozumlu => `<div class="k-soz" style="grid-template-columns:repeat(${s.n},var(--hucre))">${s.grid.map((sat, r) => sat.map((x, c) =>
       `<div class="${cozumlu && s.cozum.has(r + ',' + c) ? 'isik' : ''}">${x}</div>`).join('')).join('')}</div>`;
     govde = baslik('Önce her ipucunun İngilizce karşılığını yanına yaz, sonra tabloda bul ve çiz. Çok kelimeli ifadeler bitişik yazılmıştır.')
@@ -1026,6 +1062,7 @@ function kagitUret(f, kelimeler) {
     cIds = A.map(k => k.id);
     const kalan = l.filter(k => !A.includes(k));
     const B = kalan.slice(0, Math.ceil(kalan.length / 2)), C = kalan.slice(B.length);
+    iz = 'bosluk:' + [A, B, C].map(l => l.map(k => k.id).join(',')).join('|');
     const banka = (ks, ek) => `<div class="k-banka">${karistir([...ks.map(k => k.w), ...ek.map(k => k.w)]).map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
     const ekA = celdiriciler(A[0] || l[0], 2, 'w'), ekB = celdiriciler(B[0] || l[0], 2, 'w');
     const cumle = k => { const b = bosluklar(k); return esc(b[Math.floor(Math.random() * b.length)].duz).replace(/_____/g, '<span class="cizgi uzun"></span>'); };
@@ -1036,27 +1073,60 @@ function kagitUret(f, kelimeler) {
     cevap = `<ol class="k-cevap-liste">${[...A.map(k => ['A', k]), ...B.map(k => ['B', k]), ...C.map(k => ['C', k])].map(([b, k]) => `<li>${b}: <b>${esc(k.w)}</b> — ${esc(k.tr)}</li>`).join('')}</ol>`;
   }
 
-  const imza = `<footer class="k-alt">${UYGULAMA.ad} · ${UYGULAMA.yazar} tarafından geliştirilmiştir</footer>`;
-  govde += imza; cevap += imza;
-  const html = `<div class="sayfa">${govde}</div><div class="sayfa cevap-sayfa"><header class="k-baslik"><div><h1>Cevap anahtarı</h1><p>${KAGIT_TUR[f.tur]}</p></div><div class="k-kod">${kod}</div></header>${cevap}</div>`;
-  const kayit = { kod, tur: f.tur, cIds, tarih, gun: bugun(), ids, html, notlandi: false };
-  P.kagit.push(kayit);
-  // eski bulmacaların görüntüsünü sakla ama dosyayı şişirme
-  P.kagit.forEach((s, i) => { if (i < P.kagit.length - 15) delete s.html; });
-  if (P.kagit.length > 60) P.kagit = P.kagit.slice(-60);
-  kaydet();
-  sonKagit = kayit;
-  onizlemeGoster(kayit);
+  return { govde, cevap, ids, cIds, iz: bulmacaIzi(iz) };
+}
+
+// Telefon mu? (dokunmatik ve dar ekran) · iPhone'da ana ekrandan açılan uygulamada yazdırma penceresi açılmaz
+const dokunmatik = () => matchMedia('(pointer: coarse)').matches;
+const iosUygulama = () => navigator.standalone === true;
+
+function kagitPdf(s) {
+  const z = new Date(s.zaman || Date.now()), iki = n => String(n).padStart(2, '0');
+  const tur = { capraz: 'Cengel-bulmaca', soz: 'Sozcuk-avi', yerlestir: 'Harf-yerlestirme', bosluk: 'Bosluk-doldurma' }[s.tur] || 'Bulmaca';
+  const ad = `${UYGULAMA.ad}-${tur}-${z.getFullYear()}-${iki(z.getMonth() + 1)}-${iki(z.getDate())}-${iki(z.getHours())}${iki(z.getMinutes())}.pdf`;
+  let blob;
+  try {
+    blob = new Blob([KagitPdf.olustur(s.html, `${KAGIT_TUR[s.tur] || 'Bulmaca'} · AnadilimGibi.com`)], { type: 'application/pdf' });
+  } catch (e) { console.error(e); bildir('PDF oluşturulamadı'); return; }
+  const indirBlob = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = ad;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  // Telefonda paylaşım menüsü: WhatsApp, Dosyalar'a kaydet, Yazdır… (bekleme olmadan çağrılmalı)
+  if (dokunmatik() && typeof File === 'function' && navigator.canShare) {
+    const dosya = new File([blob], ad, { type: 'application/pdf' });
+    if (navigator.canShare({ files: [dosya] })) {
+      navigator.share({ files: [dosya] }).catch(e => { if (e?.name !== 'AbortError') indirBlob(); });
+      return;
+    }
+  }
+  indirBlob();
+  bildir(`${ad} indirildi`);
 }
 
 function onizlemeGoster(s) {
+  const tel = dokunmatik(), yazdirVar = !iosUygulama();
+  const pdfBtn = `<button class="${tel || !yazdirVar ? 'ana-btn' : 'btn'}" id="pdfBtn">${tel ? '📤 PDF olarak paylaş / kaydet' : '⬇ PDF indir'}</button>`;
+  const yazBtn = yazdirVar ? `<button class="${tel ? 'btn' : 'ana-btn'}" id="yazdir">🖨 Yazdır</button>` : '';
   $('#onizleme').innerHTML = `<div class="onizleme-ust panel">
-      <div><b>${esc(s.kod)}</b> hazır · ${s.ids.length} kelime</div>
-      <div class="butonlar"><button class="ana-btn" id="yazdir">🖨 Yazdır / PDF olarak kaydet</button>
+      <div><b>${esc(KAGIT_TUR[s.tur] || 'Bulmaca')}</b> hazır · ${s.ids.length} kelime</div>
+      <div class="butonlar">${tel ? pdfBtn + yazBtn : yazBtn + pdfBtn}
       <button class="btn" id="yeniden">Yeniden karıştır</button></div>
-      <p class="soluk kucuk">Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçebilirsin. Cevap anahtarı ayrı sayfaya basılır.</p>
+      <p class="soluk kucuk">${tel
+        ? 'PDF dosyasını WhatsApp ile gönderebilir, Dosyalar’a kaydedebilir ya da paylaşım menüsündeki “Yazdır” ile çıktı alabilirsin.'
+        : 'Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i de seçebilirsin.'} Cevap anahtarı ayrı sayfadadır.</p>
     </div><div id="baski" class="baski">${s.html}</div>`;
-  $('#yazdir').onclick = () => window.print();
+  const baski = $('#baski'), sigdir = () => {
+    if (!baski.isConnected) return removeEventListener('resize', sigdir);
+    const olcek = Math.min(1, baski.clientWidth / (210 / 25.4 * 96));
+    baski.classList.toggle('olcekli', olcek < 1);
+    baski.style.setProperty('--olcek', olcek.toFixed(3));
+  };
+  sigdir(); addEventListener('resize', sigdir);
+  $('#pdfBtn').onclick = () => kagitPdf(s);
+  if ($('#yazdir')) $('#yazdir').onclick = () => window.print();
   $('#yeniden').onclick = () => {
     // aynı kelimelerle yeniden üret
     P.kagit = P.kagit.filter(x => x !== s);
@@ -1069,7 +1139,7 @@ function notGir(kod) {
   const s = P.kagit.find(x => x.kod === kod); if (!s) return;
   const ks = s.ids.map(id => KID.get(id)).filter(Boolean);
   $('#onizleme').innerHTML = `<section class="panel">
-    <h2>${esc(kod)} — sonuçlar</h2>
+    <h2>${esc(kagitAd(s))} — sonuçlar</h2>
     <p class="soluk">Cevap anahtarına bakarak <b>yanlış yaptığın ya da boş bıraktığın</b> kelimeleri işaretle. İşaretlemediklerin doğru sayılır.</p>
     <ul class="not-liste">${ks.map(k => `<li><label><input type="checkbox" value="${esc(k.id)}"> <b>${esc(k.w)}</b> <span class="soluk">— ${esc(k.tr)}</span></label></li>`).join('')}</ul>
     <div class="butonlar"><button class="ana-btn" id="notKaydet">Sonuçları kaydet</button></div></section>`;

@@ -882,9 +882,9 @@ let sonKagit = null;
 
 // Sözcük avı zorlukları: her seviye bir öncekinin yönlerini de içerir
 const SOZ_ZORLUK = {
-  kolay: ['Kolay: yalnızca → ve ↓', 'Kelimeler yalnızca soldan sağa ve yukarıdan aşağı yazılmıştır.'],
-  orta: ['Orta: çaprazlar da var', 'Kelimeler soldan sağa, yukarıdan aşağı ve soldan sağa okunan çaprazlarda gizlenmiştir.'],
-  zor: ['Zor: 8 yön, tersten de', 'Kelimeler 8 yönde gizlenmiş olabilir: sağdan sola, aşağıdan yukarı ve ters çaprazlar dahil.'],
+  kolay: ['Kolay (→ ↓)', 'Kelimeler yalnızca soldan sağa ve yukarıdan aşağı yerleştirilmiştir.'],
+  orta: ['Orta (→ ↓ ↘ ↗)', 'Kelimeler yatay, dikey ve soldan sağa okunan çapraz yönlerde gizlenmiştir.'],
+  zor: ['Zor (sekiz yön)', 'Kelimeler sekiz yönün herhangi birinde, tersten okunacak biçimde de gizlenebilir.'],
 };
 const zorlukSecHtml = secili => `<select name="zorluk">${Object.entries(SOZ_ZORLUK).map(([k, [ad]]) => `<option value="${k}" ${secili === k ? 'selected' : ''}>${ad}</option>`).join('')}</select>
   <small class="zorluk-not">${(SOZ_ZORLUK[secili] || SOZ_ZORLUK.orta)[1]}</small>`;

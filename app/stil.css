@@ -868,12 +868,25 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 /* ================= Bulmacalar (ekranda çözülen) ================= */
 .bm-turler { margin-top: .6rem; }
 .bm-ayar-ac { margin-top: .9rem; }
-.bm-ayar-ac summary { cursor: pointer; font-weight: 600; color: var(--soluk); margin-bottom: .6rem; }
+.bm-ayar-ac { border: 1px solid var(--cizgi); border-radius: 12px; background: var(--yuzey2); }
+.bm-ayar-ac summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .6rem; padding: .75rem 1rem; font-weight: 700; color: var(--yazi); border-radius: 12px; }
+.bm-ayar-ac summary::-webkit-details-marker { display: none; }
+.bm-ayar-ac summary:hover { background: var(--vurgu-acik); }
+.bm-ayar-ac summary svg { width: 20px; height: 20px; fill: none; stroke: var(--vurgu); stroke-width: 2; stroke-linecap: round; flex: none; }
+.bm-ayar-ac summary small { font-weight: 400; color: var(--soluk); font-size: .82rem; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm-ayar-ac .bm-ok { margin-left: auto; transition: transform .15s; }
+.bm-ayar-ac[open] .bm-ok { transform: rotate(180deg); }
+.bm-ayar-ac[open] summary { border-bottom: 1px solid var(--cizgi); border-radius: 12px 12px 0 0; }
+.bm-ayar-ac .oyun-ayar { background: transparent; border-radius: 0 0 12px 12px; }
 .bm-ayar-ac .oyun-ayar { margin-bottom: 0; }
 .bm { --bm-kenar: color-mix(in srgb, var(--yazi) 55%, transparent); }
 .bm .cizgi { display: inline-block; width: 2.4em; border-bottom: 1.5px solid currentColor; vertical-align: baseline; }
 .bm-cubuk { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 12px; background: var(--vurgu-acik); border-left: 4px solid var(--vurgu); margin-bottom: 1rem;
   position: sticky; top: 62px; z-index: 3; box-shadow: var(--golge); }
+.bm-cubuk.sabit { position: fixed; left: 8px; right: 8px; margin: 0; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.22); background: color-mix(in srgb, var(--vurgu) 14%, var(--yuzey)); }
+.bm-cubuk-yer { margin-bottom: 1rem; }
+.bm-cubuk-yer:not([style*="height"]) { display: none; }
+body:has(.bm-cubuk.sabit) .alt-nav { display: none; }
 .bm-cubuk-ic { flex: 1; min-width: 0; }
 .bm-yon { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--vurgu); margin-bottom: .15rem; }
 .bm-aktif-ip { line-height: 1.4; }
@@ -906,7 +919,7 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .bm-listeler li.tamam > span:last-child { color: var(--soluk); }
 .bm-listeler li.tamam .bm-no { background: var(--iyi-acik); color: var(--iyi); }
 .bm-cevap { color: var(--iyi); margin-left: .3rem; }
-.bm-soz { touch-action: none; cursor: pointer; }
+.bm-soz { touch-action: manipulation; cursor: pointer; -webkit-touch-callout: none; }
 .bm-soz div { width: var(--h, 34px); height: var(--h, 34px); display: grid; place-items: center; font: 600 calc(var(--h, 34px) * .52)/1 ui-monospace, Consolas, "Courier New", monospace; border-radius: 6px; }
 .bm-soz div.bulundu { background: color-mix(in srgb, var(--sari) 70%, var(--yuzey)); }
 .bm-soz div.secim { background: color-mix(in srgb, var(--vurgu) 45%, var(--yuzey)); color: var(--yazi); }
@@ -922,6 +935,13 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
   .bm-aktif-ip { font-size: .92rem; }
   .bm.sahne { padding: 1rem .6rem; }
   .bm-turler { flex-wrap: nowrap; }
+  .bm-ayar-ac summary small { display: none; }
+  .bm-ayar-ac .oyun-ayar { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem .7rem; padding: .9rem; }
+  .bm-ayar-ac .oyun-ayar label { min-width: 0; }
+  .bm-ayar-ac .oyun-ayar select { width: 100%; min-width: 0; padding: .5rem .45rem; }
+  .bm-ayar-ac .oyun-ayar label:first-child, .bm-ayar-ac .oyun-ayar .bm-zorluk, .bm-ayar-ac .oyun-ayar .ana-btn { grid-column: 1 / -1; }
+  .bm-ayar-ac .oyun-ayar .ana-btn { justify-content: center; }
+  .bm-panel > p.soluk { font-size: .88rem; margin: .3rem 0 0; }
   .bm .butonlar > .btn, .bm .butonlar > .ana-btn { flex: 1 1 40%; }
 }
 .bm-zorluk[hidden] { display: none !important; }

@@ -28,7 +28,7 @@ const Bulmacalar = (() => {
       <h1>Bulmacalar</h1>
       <p class="soluk">Bulmacayı ekranda çöz. Bitirdiğinde tanıştığın kelimelerin sonuçları tekrar takvimine işlenir; ipucu ya da harf açtığın kelimeler yakında yeniden karşına gelir. Kâğıda basmak ya da PDF olarak paylaşmak istersen <a href="#kagit" data-git="kagit">Yazdır-Çöz</a>.</p>
       <div class="butonlar bm-turler">${Object.entries(TURLER).map(([k, ad]) => `<button class="${a.tur === k ? 'ana-btn' : 'btn'}" data-bmtur="${k}">${ad}</button>`).join('')}</div>
-      <details class="bm-ayar-ac"${D ? '' : ' open'}><summary>Ayarlar</summary>
+      <details class="bm-ayar-ac"${D ? '' : ' open'}><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Seçenekler</span><small>Kelime kaynağı, seviye, kelime sayısı ve ipucu türü</small><svg class="bm-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <form id="bmForm" class="oyun-ayar">
         <label>Kelimeler ${sec('kaynak', a.kaynak, [['vade', 'Tekrar zamanı gelenler'], ['bugun', 'Bugün öğrendiklerim'], ['zor', 'En çok zorlandıklarım'], ['hepsi', 'Tanıştığım tüm kelimeler'], ['sozluk', 'Bütün sözlükten']])}</label>
         ${etiketSecimHtml(a.lv, a.tp)}
@@ -78,10 +78,21 @@ const Bulmacalar = (() => {
           kel: s.yerlesen.map(y => ({ id: y.k.id, ans: y.ans, r: y.r, c: y.c, dr: y.dr, dc: y.dc, ip: kagitIpucu(y.k, a.ipucu, true) })), t0: Date.now() };
       } else {
         const uygun = karisik.slice(0, n);
-        const yer = Izgara.capraz(uygun.map(k => ({ ans: Metin.harfler(k.w), k })), telefon() ? { maxGen: 12, maxYuk: 16 } : { maxGen: 17, maxYuk: 17 });
-        D = { tur: 'capraz', tarih, gen: yer.gen, yuk: yer.yuk, g: {}, acik: [], yardim: [], not,
-          iz: 'capraz:' + yer.yerlesen.map(y => `${y.ans}@${y.r},${y.c}${y.yon}`).sort().join('|'),
-          kel: yer.yerlesen.map(y => ({ id: y.k.id, ans: y.ans, r: y.r, c: y.c, yon: y.yon, no: y.no, ip: kagitIpucu(y.k, a.ipucu, true) })), t0: Date.now() };
+        // Dar ekranda kutular parmakla dokunulacak büyüklükte kalsın (~30 px): sütun sayısı ekrana göre sınırlanır.
+        // Uzun kelimeler sığsın diye bulmaca yatayda dar, dikeyde uzun kurulur (yerleşim satır↔sütun çevrilir).
+        const sutun = Math.max(8, Math.min(17, Math.floor((innerWidth - 48) / 30))), dar = sutun < 17;
+        const yer = Izgara.capraz(uygun.map(k => ({ ans: Metin.harfler(k.w), k })), dar ? { maxGen: 20, maxYuk: sutun } : { maxGen: 17, maxYuk: 17 });
+        let kelY = yer.yerlesen.map(y => ({ k: y.k, ans: y.ans, r: y.r, c: y.c, yon: y.yon, no: y.no })), gen = yer.gen, yuk = yer.yuk;
+        if (dar) {
+          kelY = kelY.map(y => ({ ...y, r: y.c, c: y.r, yon: y.yon === 'A' ? 'D' : 'A' }));
+          [gen, yuk] = [yuk, gen];
+          const baslar = [...new Set(kelY.map(y => y.r + ',' + y.c))].map(x => x.split(',').map(Number)).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+          const no = new Map(baslar.map((rc, i) => [rc.join(','), i + 1]));
+          kelY.forEach(y => y.no = no.get(y.r + ',' + y.c));
+        }
+        D = { tur: 'capraz', tarih, gen, yuk, g: {}, acik: [], yardim: [], not,
+          iz: 'capraz:' + kelY.map(y => `${y.ans}@${y.r},${y.c}${y.yon}`).sort().join('|'),
+          kel: kelY.map(y => ({ id: y.k.id, ans: y.ans, r: y.r, c: y.c, yon: y.yon, no: y.no, ip: kagitIpucu(y.k, a.ipucu, true) })), t0: Date.now() };
       }
       D.iz = bulmacaIzi(D.iz);
       if (izYeniMi(D.iz)) break;
@@ -110,6 +121,10 @@ const Bulmacalar = (() => {
       const mod = D.tur === 'soz' ? 'r' : 'p';
       D.kel.forEach((k, i) => { if (P.w[k.id]) puanla(k.id, P.w[k.id].m[mod] ? mod : 'p', !D.yardim.includes(i)); });
       if (typeof Efekt !== 'undefined') Efekt.cal('tamam');
+      // Rozet sayaçları
+      const o = (P.oyun[D.tur === 'soz' ? 'sozavi' : 'cengel'] ||= { bitir: 0, yardimsiz: 0, kelime: 0 });
+      o.bitir++; o.kelime += D.kel.length - D.yardim.length; if (!D.yardim.length) o.yardimsiz++;
+      if (typeof Basari !== 'undefined') Basari.kontrol();
     }
     D.bitti = true; sakla(true);
     const yardimsiz = D.kel.length - D.yardim.length;
@@ -160,6 +175,7 @@ const Bulmacalar = (() => {
         .map(([k, i]) => `<li data-kel="${i}"><span class="bm-no">${k.no}</span><span>${k.ip} <span class="soluk kucuk">(${k.ans.length})</span></span></li>`).join('');
       kap.innerHTML = `<div class="sahne genis bm">
         ${D.not ? `<p class="bilgi kucuk">${esc(D.not)}</p>` : ''}
+        <div class="bm-cubuk-yer"></div>
         <div class="bm-cubuk" aria-live="polite">
           <div class="bm-cubuk-ic"><div class="bm-yon"></div><div class="bm-aktif-ip"></div></div>
           <div class="bm-oklar"><button class="btn kucuk" data-adim="-1" aria-label="Önceki ipucu">‹</button><button class="btn kucuk" data-adim="1" aria-label="Sonraki ipucu">›</button></div>
@@ -196,6 +212,10 @@ const Bulmacalar = (() => {
       kap.querySelectorAll('[data-adim]').forEach(b => b.onclick = () => ipucuAdim(+b.dataset.adim));
       giris.addEventListener('keydown', tus);
       giris.addEventListener('input', girdi);
+      giris.addEventListener('focus', () => { cubukYerles(); setTimeout(gorunurYap, 350); });
+      giris.addEventListener('blur', () => setTimeout(cubukYerles, 120));
+      // Yazarken ızgaraya, ipuçlarına ve düğmelere dokunmak klavyeyi kapatmasın
+      kap.querySelectorAll('.bm-izgara, .bm-cubuk, .bm-listeler, .butonlar').forEach(el => el.addEventListener('mousedown', e => { if (document.activeElement === giris) e.preventDefault(); }));
       $('#bmKontrol').onclick = kontrol;
       $('#bmHarf').onclick = () => { if (D.bitti || !aktif) return; ac([[aktif.r, aktif.c]], aktifKelime()); ilerle(1); guncelle(true); tamamKontrol(); };
       $('#bmKelime').onclick = () => { const i = aktifKelime(); if (D.bitti || i === undefined) return; ac(kelimeHucreleri(i), i); guncelle(true); tamamKontrol(); };
@@ -212,7 +232,7 @@ const Bulmacalar = (() => {
     function boyutla() {
       const iz = $('.bm-izgara', alan); if (!iz || !iz.isConnected) return window.removeEventListener('resize', boyutla);
       const genislik = iz.parentElement.clientWidth;
-      iz.style.setProperty('--h', Math.max(22, Math.min(42, Math.floor(genislik / D.gen))) + 'px');
+      iz.style.setProperty('--h', Math.max(20, Math.min(42, Math.floor(genislik / D.gen))) + 'px');
       konumla();
     }
 
@@ -322,8 +342,53 @@ const Bulmacalar = (() => {
         if (li && !telefon()) li.scrollIntoView({ block: 'nearest' });
       }
       konumla();
-      if (odak && !D.bitti) { giris.value = ' '; giris.focus({ preventScroll: telefon() ? false : true }); try { giris.setSelectionRange(1, 1); } catch (e) {} }
+      if (odak && !D.bitti) { giris.value = ' '; giris.focus({ preventScroll: true }); try { giris.setSelectionRange(1, 1); } catch (e) {} }
+      cubukYerles();
+      gorunurYap();
     }
+
+    // Dokunmatik ekranda yazarken ipucu çubuğu klavyenin hemen üstüne alınır
+    function cubukYerles() {
+      const cubuk = alan && $('.bm-cubuk', alan), yer = alan && $('.bm-cubuk-yer', alan); if (!cubuk || !yer) return;
+      const acik = alan.isConnected && dokunmatik() && document.activeElement === giris && !D.bitti;
+      if (!acik) { cubuk.classList.remove('sabit'); cubuk.style.top = ''; yer.style.height = ''; return; }
+      if (!cubuk.classList.contains('sabit')) { yer.style.height = cubuk.offsetHeight + 'px'; cubuk.classList.add('sabit'); }
+      const vv = window.visualViewport, altKenar = vv ? vv.offsetTop + vv.height : innerHeight;
+      cubuk.style.top = Math.max(0, altKenar - cubuk.offsetHeight - 6) + 'px';
+    }
+
+    // Etkin kelime başlık ile ipucu çubuğu (ya da klavye) arasında bütünüyle görünsün
+    function gorunurYap() {
+      const el = aktif && $(`.bm-h[data-r="${aktif.r}"][data-c="${aktif.c}"]`, alan); if (!el) return;
+      const cubukEl = $('.bm-cubuk', alan), cubuk = cubukEl.getBoundingClientRect();
+      const vv = window.visualViewport, vUst = vv ? vv.offsetTop : 0, vAlt = vv ? vv.offsetTop + vv.height : innerHeight;
+      let ust, alt;
+      if (cubukEl.classList.contains('sabit')) {
+        const baslik = document.querySelector('.ust');
+        ust = Math.max(baslik ? baslik.getBoundingClientRect().bottom : 0, vUst) + 6;
+        alt = cubuk.top - 6;
+      } else {
+        ust = Math.max(cubuk.bottom, 0) + 8;
+        alt = vAlt - (telefon() ? 80 : 12);
+      }
+      let r = el.getBoundingClientRect();
+      const i = aktifKelime();
+      if (i !== undefined) {
+        const hs = kelimeHucreleri(i), a = hs[0], b = hs[hs.length - 1];
+        const ra = $(`.bm-h[data-r="${a[0]}"][data-c="${a[1]}"]`, alan)?.getBoundingClientRect(), rb = $(`.bm-h[data-r="${b[0]}"][data-c="${b[1]}"]`, alan)?.getBoundingClientRect();
+        if (ra && rb && rb.bottom - ra.top <= alt - ust) r = { top: ra.top, bottom: rb.bottom };
+      }
+      const davranis = cubukEl.classList.contains('sabit') ? 'auto' : 'smooth';
+      if (r.top < ust) scrollBy({ top: r.top - ust, behavior: davranis });
+      else if (r.bottom > alt) scrollBy({ top: r.bottom - alt, behavior: davranis });
+    }
+    let vvZaman;
+    const vvDegisti = e => {
+      if (!alan?.isConnected || document.activeElement !== giris) return;
+      cubukYerles();
+      if (e.type === 'resize') { clearTimeout(vvZaman); vvZaman = setTimeout(() => { cubukYerles(); gorunurYap(); }, 80); }
+    };
+    if (window.visualViewport) { visualViewport.addEventListener('resize', vvDegisti); visualViewport.addEventListener('scroll', vvDegisti); }
 
     function kontrol() {
       yanlis = new Set();
@@ -362,7 +427,7 @@ const Bulmacalar = (() => {
       const izgara = D.grid.map((sat, r) => [...sat].map((h, c) => `<div data-r="${r}" data-c="${c}">${h}</div>`).join('')).join('');
       kap.innerHTML = `<div class="sahne genis bm">
         ${D.not ? `<p class="bilgi kucuk">${esc(D.not)}</p>` : ''}
-        <p class="soluk kucuk">Önce ipucundan kelimeyi tahmin et, sonra tabloda bul: ilk harften son harfe parmağını ya da fareni sürükle (ya da ilk ve son harfe sırayla dokun).</p>
+        <p class="soluk kucuk">${dokunmatik() ? 'Önce ipucundan kelimeyi tahmin et, sonra tabloda bul: ilk harfe kısa bir an basılı tut ve son harfe sürükle ya da ilk ve son harfe sırayla dokun. Sayfayı bulmacanın üstünden de kaydırabilirsin.' : 'Önce ipucundan kelimeyi tahmin et, sonra tabloda bul: ilk harften son harfe fareni sürükle (ya da ilk ve son harfe sırayla tıkla).'}</p>
         <div class="bm-duzen">
           <div class="bm-izgara-kap"><div class="bm-soz" style="--n:${D.n}">${izgara}</div></div>
           <div class="bm-listeler"><h3>Bulunacak kelimeler <span class="soluk kucuk" id="bmSay"></span></h3><ol class="bm-soz-liste">${D.kel.map((k, i) => `<li data-kel="${i}"><span class="bm-no">${i + 1}</span><span>${k.ip} <span class="soluk kucuk">(${k.ans.length})</span><b class="bm-cevap"></b></span></li>`).join('')}</ol></div>
@@ -379,13 +444,14 @@ const Bulmacalar = (() => {
       const rc = el => [+el.dataset.r, +el.dataset.c];
       const altindaki = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.bm-soz [data-r]');
       iz.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') return;
         const el = e.target.closest('[data-r]'); if (!el || D.bitti) return;
         e.preventDefault();
         try { iz.setPointerCapture(e.pointerId); } catch (x) {}
         bas = son = rc(el); surukle = true; isaretle();
       });
       iz.addEventListener('pointermove', e => {
-        if (!surukle) return;
+        if (!surukle || e.pointerType === 'touch') return;
         const el = altindaki(e); if (el) { const yeni = rc(el); if (yeni + '' !== son + '') { son = yeni; isaretle(); } }
       });
       const birak = () => {
@@ -397,8 +463,36 @@ const Bulmacalar = (() => {
         } else { dene(hucreler(bas, son)); cipa = null; }
         bas = son = null; isaretle();
       };
-      iz.addEventListener('pointerup', birak);
-      iz.addEventListener('pointercancel', () => { surukle = false; bas = son = null; isaretle(); });
+      iz.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') birak(); });
+      iz.addEventListener('pointercancel', e => { if (e.pointerType === 'touch') return; surukle = false; bas = son = null; isaretle(); });
+      // Dokunmada: parmak kayarsa sayfa kayar; kısa bir an basılı tutunca seçim başlar; kısa dokunuş ilk/son harf seçer
+      let dk = null;
+      const dkBitir = () => { if (dk) clearTimeout(dk.zm); dk = null; };
+      iz.addEventListener('touchstart', e => {
+        dkBitir();
+        if (D.bitti || e.touches.length > 1) { if (surukle) { surukle = false; bas = son = null; isaretle(); } return; }
+        const t = e.touches[0], el = altindaki(t); if (!el) return;
+        const d = dk = { x: t.clientX, y: t.clientY, hucre: rc(el), secim: false };
+        d.zm = setTimeout(() => { if (dk !== d) return; d.secim = true; bas = son = d.hucre; surukle = true; isaretle(); try { navigator.vibrate?.(8); } catch (x) {} }, 200);
+      }, { passive: true });
+      iz.addEventListener('touchmove', e => {
+        if (!dk) return;
+        const t = e.touches[0];
+        if (dk.secim) {
+          if (!e.cancelable) { dkBitir(); surukle = false; bas = son = null; isaretle(); return; }
+          e.preventDefault();
+          const el = altindaki(t); if (el) { const yeni = rc(el); if (yeni + '' !== son + '') { son = yeni; isaretle(); } }
+        } else if (Math.hypot(t.clientX - dk.x, t.clientY - dk.y) > 10) dkBitir();
+      }, { passive: false });
+      iz.addEventListener('touchend', e => {
+        if (!dk) return;
+        const d = dk; dkBitir();
+        if (e.cancelable) e.preventDefault();
+        if (!d.secim) { bas = son = d.hucre; surukle = true; }
+        birak();
+      });
+      iz.addEventListener('touchcancel', () => { dkBitir(); if (surukle) { surukle = false; bas = son = null; isaretle(); } });
+      iz.addEventListener('contextmenu', e => e.preventDefault());
       $('#bmIpucu').onclick = () => {
         const i = D.kel.findIndex((k, j) => !D.bulunan.includes(j) && !(D.ipucu || []).includes(j));
         const j = i >= 0 ? i : D.kel.findIndex((k, j2) => !D.bulunan.includes(j2));

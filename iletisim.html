@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6f5e">
+<title>İletişim · AnadilimGibi</title>
+<meta name="description" content="AnadilimGibi ile ilgili soru, öneri ve hata bildirimleri için iletişim formu.">
+<link rel="icon" href="app/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/ikon-180.png">
+<style>
+  :root { --zemin: #f6f3ee; --yuzey: #fff; --yazi: #1f2328; --soluk: #6b6f76; --vurgu: #2f6f5e; --vurgu-acik: #dcece6; --cizgi: #e2dcd1; --hata: #b23a2a; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --zemin: #16181b; --yuzey: #1f2226; --yazi: #e8e6e3; --soluk: #9aa0a6; --vurgu: #6cc0a5; --vurgu-acik: #1f3a32; --cizgi: #353a40; --hata: #ef8a7a; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--yazi); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 760px; margin: 0 auto; padding: 1.5rem 16px 2rem; }
+  .ust { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; text-decoration: none; color: var(--yazi); font-weight: 700; font-size: 1.1rem; }
+  .ust img { border-radius: 8px; } .ust em { font-style: normal; color: var(--vurgu); }
+  article { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; padding: 1.6rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .2rem; letter-spacing: -.01em; }
+  .soluk { color: var(--soluk); } a { color: var(--vurgu); }
+  .ozet { background: var(--vurgu-acik); border-radius: 12px; padding: .9rem 1.1rem; margin: 1.2rem 0 1.4rem; }
+  form { display: flex; flex-direction: column; gap: 1rem; }
+  .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  label { display: flex; flex-direction: column; gap: .35rem; font-weight: 600; font-size: .92rem; }
+  input, select, textarea { font: inherit; font-weight: 400; color: var(--yazi); background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 10px; padding: .65rem .8rem; width: 100%; }
+  textarea { resize: vertical; min-height: 150px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--vurgu); outline-offset: 0; border-color: transparent; }
+  .tuzak { position: absolute; left: -9999px; }
+  button { font: inherit; font-weight: 700; color: #fff; background: var(--vurgu); border: 0; border-radius: 12px; padding: .8rem 1rem; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button { color: #10241e; } }
+  button:disabled { opacity: .6; cursor: wait; }
+  .durum { text-align: center; min-height: 1.4em; margin: 0; font-weight: 600; }
+  .durum.tamam { color: var(--vurgu); } .durum.hata { color: var(--hata); }
+  .diger { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--cizgi); font-size: .92rem; }
+  footer { text-align: center; color: var(--soluk); font-size: .85rem; padding: 1.5rem 16px 2rem; }
+  footer a { color: var(--soluk); }
+  @media (max-width: 600px) { article { padding: 1.1rem; } h1 { font-size: 1.4rem; } .iki { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="ust" href="./"><img src="app/ikon.svg" width="32" height="32" alt=""><span class="ad">Anadilim<em>Gibi</em></span></a>
+  <article>
+    <h1>İletişim</h1>
+    <p class="soluk">Soru, öneri ve hata bildirimlerin için</p>
+
+    <p class="ozet">Mesajın doğrudan e-posta olarak iletilir; yanıt, yazdığın adrese gönderilir. Bir hata bildiriyorsan hangi bölümde ve hangi adımda karşılaştığını, kullandığın cihazı ve tarayıcıyı yazman sorunun çözümünü kolaylaştırır. Sözlükteki bir kelimeyle ilgiliyse kelimeyi de belirtmeyi unutma.</p>
+
+    <form id="form" novalidate>
+      <input type="hidden" name="access_key" value="7c8a721b-41dd-4bb8-abc6-c411efe1960e">
+      <input type="hidden" name="from_name" value="AnadilimGibi">
+      <input type="checkbox" name="botcheck" class="tuzak" tabindex="-1" autocomplete="off">
+      <div class="iki">
+        <label>Adın<input type="text" name="name" required autocomplete="name"></label>
+        <label>E-posta adresin<input type="email" name="email" required autocomplete="email"></label>
+      </div>
+      <label>Konu
+        <select name="konu">
+          <option>Genel</option>
+          <option>Öneri</option>
+          <option>Hata bildirimi</option>
+          <option>Sözlükte düzeltme</option>
+        </select>
+      </label>
+      <label>Mesajın<textarea name="message" required></textarea></label>
+      <button type="submit" id="gonder">Gönder</button>
+      <p class="durum" id="durum" role="status"></p>
+    </form>
+
+    <p class="diger soluk">Dilersen Instagram'dan (<a href="https://instagram.com/berkay.celik52" target="_blank" rel="noopener">@berkay.celik52</a>) ya da info@anadilimgibi.com adresinden de yazabilirsin. Formda paylaştığın bilgilerin nasıl kullanıldığı <a href="gizlilik.html">Gizlilik Politikası</a>'nda anlatılır.</p>
+  </article>
+</main>
+<footer><a href="gizlilik.html">Gizlilik</a> · <a href="kosullar.html">Kullanım Koşulları</a> · <a href="./#kilavuz">Kılavuz</a> · <a href="iletisim.html">İletişim</a> · <a href="https://instagram.com/berkay.celik52" target="_blank" rel="noopener">Instagram</a> · © 2026 AnadilimGibi</footer>
+<script>
+(function () {
+  var f = document.getElementById('form'), d = document.getElementById('durum'), b = document.getElementById('gonder');
+  function yaz(metin, tur) { d.className = 'durum' + (tur ? ' ' + tur : ''); d.textContent = metin; }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!f.checkValidity()) { yaz('Lütfen bütün alanları eksiksiz doldur.', 'hata'); return; }
+    if (f.access_key.value.indexOf('ANADILIMGIBI_') === 0) { yaz('Form henüz etkinleştirilmedi.', 'hata'); return; }
+    if (!navigator.onLine) { yaz('İnternet bağlantısı yok gibi görünüyor. Bağlantı gelince yeniden dene.', 'hata'); return; }
+    b.disabled = true; yaz('Gönderiliyor…');
+    var v = new FormData(f); v.set('subject', 'AnadilimGibi: ' + f.konu.value);
+    fetch('https://api.web3forms.com/submit', { method: 'POST', body: v, headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.success) throw 0; f.reset(); yaz('Mesajın iletildi, teşekkürler!', 'tamam'); })
+      .catch(function () { yaz('Mesaj gönderilemedi. Biraz sonra yeniden dene ya da e-posta ile yaz.', 'hata'); })
+      .then(function () { b.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

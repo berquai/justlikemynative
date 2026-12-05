@@ -144,8 +144,9 @@ const SINIR_SECENEK = [25, 50, 75, 100, 150, 200]; // hızlı seçim önerileri;
 const SINIR_MIN = 10, SINIR_MAX = 500;
 const sinirDuzelt = v => { v = Math.round(+v); return v >= SINIR_MIN ? Math.min(SINIR_MAX, v) : 50; };
 const ETUT_HAZIR = true; // Etüt Köşesi açık: menüde görünür, sınır mesajı Etüt'e yönlendirir
-const sinirMesaji = () => 'Bugünlük bu kadar yeter. Kalan tekrarlar yarına bırakıldı' +
-  (ETUT_HAZIR ? '; daha fazla çalışmak istersen Etüt Köşesi seni bekliyor.' : '.');
+const sinirMesaji = () => 'Bugünkü alıştırma bitti. Kalan tekrarlar yarına bırakıldı' +
+  (ETUT_HAZIR ? '; çalışmaya devam etmek istersen Etüt Köşesi\'ne geçebilirsin.' : '.');
+const bittiMesaji = () => 'Bugünkü alıştırma bitti.' + (ETUT_HAZIR ? ' Çalışmaya devam etmek istersen Etüt Köşesi\'ne geçebilirsin.' : '');
 function gunPlani(t = bugun()) {
   const g = gunKaydi(t);
   const vade = vadesiGelenler(t);
@@ -182,6 +183,17 @@ function etiketSecimHtml(lv = '', tp = '', { etiketli = true } = {}) {
   return etiketli ? `<label>Seviye ${s1}</label><label>Konu ${s2}</label>` : s1 + s2;
 }
 const etiketSuz = (l, lv, tp) => l.filter(k => (!lv || k.lv === lv) && (!tp || k.tp === tp));
+// Kelimenin tekrar takvimindeki aşaması: bütün alıştırma türlerinde geçtiği en uzun aralık.
+// 0: henüz bir aralık geçmedi · 1–7: ARALIK[a] (1, 3, 7, 14, 30, 60, 180 gün) geçildi · 'seref' · 'yeni'
+function asama(id) {
+  const s = P.w[id]; if (!s) return 'yeni';
+  if (s.seref) return 'seref';
+  const min = Math.min(...Object.values(s.m).map(v => v.d === MEZUN ? SON_KUTU + 1 : v.b));
+  return Math.max(0, Math.min(SON_KUTU, min) - 1);
+}
+const ASAMALAR = ['0', ...ARALIK.slice(1, SON_KUTU).map((_, i) => String(i + 1)), 'seref', 'yeni'];
+const asamaAd = a => a === 'yeni' ? DURUM_AD.yeni : a === 'seref' ? 'Şeref Tribünü' : a === '0' ? 'Öğreniliyor' : `${ARALIK[+a]} gün`;
+const asamaIpucu = a => a === 'yeni' ? 'Henüz başlanmadı' : a === 'seref' ? '360 günlük tekrarı da doğru cevaplandı' : a === '0' ? 'Henüz bir tekrar aralığını geçmedi' : `${ARALIK[+a]} günlük aralığı geçti`;
 const DURUM_AD = { yeni: 'Henüz başlanmadı', ogreniliyor: 'Öğreniliyor', pekisti: 'Pekişti', usta: 'Ustalaştı', seref: 'Şeref Tribünü' };
 
 // Kelimeyi baştan öğrenilecekler havuzuna al (içerik değişince ya da tribünden indirilince)
@@ -388,8 +400,8 @@ function ekranBugun() {
   const yarina = vade.length - plan.planli;
   const kalanYeni = K.filter(k => !P.w[k.id]).length;
   const tekrarTanit = yenidenTanitilacaklar().length;
-  const say = { yeni: 0, ogreniliyor: 0, pekisti: 0, usta: 0, seref: 0 };
-  K.forEach(k => say[durum(k.id)]++);
+  const say = Object.fromEntries(ASAMALAR.map(a => [a, 0]));
+  K.forEach(k => say[asama(k.id)]++);
   const seri = Istat.seri().simdiki;
   // önümüzdeki 7 gün
   const tahmin = [];
@@ -419,7 +431,8 @@ function ekranBugun() {
     ${plan.doldu ? `<p class="bilgi">${sinirMesaji()} <button class="link" data-git="etut">Etüt Köşesi'ne git →</button></p>`
       : plan.azaltildi ? `<p class="soluk kucuk">Bekleyen tekrarların çok olduğu için bugün yeni kelime sayısı azaltıldı. Tekrarlar azaldıkça yeni kelimeler kendiliğinden geri gelir.</p>` : ''}
     <div class="butonlar">
-      ${(() => { const bos = plan.doldu || (!yeniHak && !plan.planli && !tekrarTanit); return `<button class="ana-btn" data-git="calis" ${bos ? 'disabled' : ''}>${bos ? 'Bugünlük bitti ✓' : 'Çalışmaya başla'}</button>
+      ${(() => { const bos = plan.doldu || (!yeniHak && !plan.planli && !tekrarTanit); return `<button class="ana-btn" data-git="calis" ${bos ? 'disabled' : ''}>${bos ? 'Bugünkü alıştırma bitti ✓' : 'Çalışmaya başla'}</button>
+      ${bos && !plan.doldu && ETUT_HAZIR ? '<button class="btn" data-git="etut">Etüt Köşesi\'ne git</button>' : ''}
       ${bos && !plan.doldu && kalanYeni && plan.kalanSoru >= 15 ? '<button class="btn" id="ekYeni">+5 yeni kelime daha</button>' : ''}`; })()}
       <button class="btn" data-git="kagit">Yazdır-Çöz bulmacası hazırla${bekleyenKagit ? ` <span class="rozet">${bekleyenKagit}</span>` : ''}</button>
       <button class="btn" id="hizliEkle">+ Kelime ekle</button>
@@ -435,12 +448,13 @@ function ekranBugun() {
     <div class="panel">
       <h2>Kelime durumu</h2>
       <div class="durum-cubuk">
-        ${['seref', 'usta', 'pekisti', 'ogreniliyor', 'yeni'].map(d => `<span class="d-${d}" style="flex:${say[d] || 0.0001}" title="${DURUM_AD[d]}: ${say[d]}"></span>`).join('')}
+        ${[...ASAMALAR].reverse().map(a => `<span class="a-${a}" style="flex:${say[a] || 0.0001}" title="${asamaIpucu(a)}: ${say[a]}"></span>`).join('')}
       </div>
+      <p class="soluk kucuk lejant-baslik">Geçilen tekrar aralığına göre kelimeler</p>
       <ul class="lejant">
-        ${['ogreniliyor', 'pekisti', 'usta', 'seref', 'yeni'].map(d => `<li><i class="d-${d}"></i>${DURUM_AD[d]} <b>${say[d]}</b></li>`).join('')}
+        ${ASAMALAR.map(a => `<li title="${asamaIpucu(a)}"><i class="a-${a}"></i>${asamaAd(a)} <b>${say[a].toLocaleString('tr-TR')}</b></li>`).join('')}
       </ul>
-      <p class="soluk kucuk">Toplam <b>${K.length.toLocaleString('tr-TR')}</b> kelime. Üç yönde de 14 günlük aralığı geçen kelime “pekişti”, 180 günlüğü geçen “ustalaştı” sayılır. Üç alıştırma türünde de 360 günlük tekrarını doğru cevapladığın kelime <b>Şeref Tribünü</b>'ne çıkar ve artık sorulmaz.</p>
+      <p class="soluk kucuk">Toplam <b>${K.length.toLocaleString('tr-TR')}</b> kelime. Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur. Her kelime, bütün alıştırma türlerinde geçtiği en uzun aralığın satırında sayılır. Üç alıştırma türünde de 360 günlük tekrarını doğru cevapladığın kelime <b>Şeref Tribünü</b>'ne çıkar ve artık sorulmaz.</p>
     </div>
     <div class="panel">
       <h2>Önümüzdeki 7 gün</h2>
@@ -859,13 +873,13 @@ function oturumSonu(erken = false) {
     <p>${o.tanitIdx ? `${o.tanitIdx} yeni kelimeyle tanıştın. ` : ''}${toplam ? `${toplam} alıştırmanın ${o.dogru} tanesini doğru cevapladın.` : ''}</p>
     ${toplam ? Karne.html(o.kayit, { baslik: 'Oturum karnesi' }) : ''}
     ${plan.doldu ? `<p class="soluk">${sinirMesaji()}</p>`
-      : kalan ? `<p class="soluk">Bugün için ${kalan} alıştırma daha bekliyor. İstediğin zaman kaldığın yerden devam edebilirsin.</p>` : '<p class="soluk">Bugünkü tekrarların bitti. Yarın görüşürüz!</p>'}
+      : kalan ? `<p class="soluk">Bugün için ${kalan} alıştırma daha bekliyor. İstediğin zaman kaldığın yerden devam edebilirsin.</p>` : `<p class="soluk">${bittiMesaji()}</p>`}
     <div class="butonlar orta">
-      <button class="ana-btn" data-git="bugun">Ana sayfa</button>
-      ${kalan ? '<button class="btn" id="devamEt">Devam et</button>' : ''}
+      ${kalan && !plan.doldu ? `<button class="ana-btn" data-git="bugun">Ana sayfa</button>
+      <button class="btn" id="devamEt">Devam et</button>` : `${ETUT_HAZIR ? '<button class="ana-btn" data-git="etut">Etüt Köşesi\'ne git</button>' : ''}
+      <button class="${ETUT_HAZIR ? 'btn' : 'ana-btn'}" data-git="bugun">Ana sayfa</button>`}
       <button class="btn" data-git="kagit">Yazdır-Çöz bulmacası hazırla</button>
       <button class="btn" data-git="oyun">Oyun oyna</button>
-      ${plan.doldu ? '<button class="btn" data-git="etut">Etüt Köşesi</button>' : ''}
     </div></section>`;
   Karne.bagla();
   $('#devamEt')?.addEventListener('click', () => { oturum = oturumKur(); devam(); });

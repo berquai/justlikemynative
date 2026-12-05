@@ -77,6 +77,16 @@ button:disabled { opacity: .5; cursor: default; }
 .lejant { list-style: none; padding: 0; margin: .9rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; font-size: .9rem; }
 .lejant i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .45rem; }
 .lejant b { float: right; margin-right: 1rem; }
+.lejant-baslik { margin: .8rem 0 -.4rem; }
+/* Tekrar aşamaları: turuncudan (öğreniliyor) koyu yeşile (180 gün), Şeref Tribünü altın */
+.a-yeni { background: var(--d-yeni); } .a-0 { background: var(--d-ogr); } .a-seref { background: #d4a72c; }
+.a-1 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 80%, var(--d-pek)); }
+.a-2 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 55%, var(--d-pek)); }
+.a-3 { background: var(--d-pek); background: color-mix(in srgb, var(--d-ogr) 25%, var(--d-pek)); }
+.a-4 { background: var(--d-pek); }
+.a-5 { background: var(--d-pek); background: color-mix(in srgb, var(--d-pek) 65%, var(--d-usta)); }
+.a-6 { background: var(--d-usta); background: color-mix(in srgb, var(--d-pek) 35%, var(--d-usta)); }
+.a-7 { background: var(--d-usta); }
 .tahmin { display: flex; align-items: flex-end; gap: .5rem; height: 120px; }
 .tahmin div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; font-size: .8rem; }
 .tahmin .cubuk { width: 100%; max-width: 34px; background: var(--d-ogr); border-radius: 6px 6px 2px 2px; }

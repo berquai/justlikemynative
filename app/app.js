@@ -473,6 +473,9 @@ function ekranBugun() {
         ${tahmin.map(x => `<div><span class="cubuk" style="height:${Math.round(70 * x.n / maxT) + 2}px"></span><b>${x.n}</b><small>${gunAd(x.d)}</small></div>`).join('')}
       </div>
       <p class="soluk kucuk">Gün başına tekrar edilecek alıştırma sayısı (yeni kelimeler hariç).</p>
+      ${(() => { const h = rozetHedefleri(Istat.ozet(), 3, { bos: true }); return h.length ? `<div class="rh-kutu">
+        <div class="rh-baslik"><h3>Sıradaki rozetler</h3><button class="link" data-git="basari">Tüm rozetler →</button></div>
+        <ul class="rh-liste">${h.map(rozetSatirHtml).join('')}</ul></div>` : ''; })()}
     </div>
   </section>`;
   $('#ekYeni')?.addEventListener('click', () => { oturum = oturumKur(5); git('calis'); });

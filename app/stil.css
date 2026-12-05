@@ -355,6 +355,22 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .rozet-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
 .rozet-kart { display: grid; justify-items: center; text-align: center; gap: .3rem; padding: 1rem .7rem; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--yuzey); }
 .rozet-kart small { color: var(--soluk); font-size: .78rem; line-height: 1.3; }
+/* Bugün ekranı: sıradaki rozetler */
+.rh-kutu { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--cizgi); }
+.rh-baslik { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.rh-baslik h3 { margin: 0; font-size: 1rem; }
+.rh-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.rh-satir { display: flex; align-items: center; gap: .75rem; padding: .5rem .6rem; border-radius: 12px; cursor: pointer; }
+.rh-satir:hover { background: var(--yuzey2); }
+.rh-satir .rozet-ikon { width: 44px; height: 44px; flex: none; }
+.rh-satir .rozet-ikon svg { width: 100%; height: 100%; }
+.rh-satir .rozet-ikon.kilitli svg { opacity: .55; }
+.rh-govde { flex: 1; min-width: 0; display: grid; gap: .15rem; }
+.rh-ust { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.rh-ust b { font-size: .92rem; }
+.rh-govde small { color: var(--soluk); font-size: .78rem; line-height: 1.3; }
+.rh-alt { display: flex; align-items: center; gap: .5rem; font-size: .75rem; color: var(--soluk); font-variant-numeric: tabular-nums; }
+.rh-alt .mini-ilerleme { flex: 1; margin: 0; }
 .rozet-kart .tarih { font-size: .75rem; color: var(--vurgu); font-weight: 600; }
 .rozet-kart:not(.kazanildi) b { color: var(--soluk); }
 /* Madalyalar (app/madalya.js) */

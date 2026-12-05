@@ -137,12 +137,28 @@ function ekranBasari(sekme) {
   ({ rozet: rozetlerCiz, zaman: zamanCiz, tribun: tribunCiz })[basariSekme]();
 }
 
+// Kazanılmamış rozetler, kazanılmaya en yakından uzağa (Rozetler sayfası ve Bugün ekranı kullanır).
+// bos: ilerlemesi sıfır olanlar da listeye girsin (en küçük hedefliler önce)
+function rozetHedefleri(S, n = 3, { bos = false } = {}) {
+  return Basari.ROZETLER.filter(r => !P.rozet[r.id])
+    .map(r => ({ r, deger: r.grup.deger(S), oran: Math.min(1, r.grup.deger(S) / r.hedef) }))
+    .filter(x => x.oran < 1 && (bos || x.oran > 0)) // dolmuş olan zaten birazdan kazanılacak
+    .sort((a, b) => b.oran - a.oran || a.r.hedef - b.r.hedef)
+    // aynı gruptan yalnızca sıradaki kademe görünsün
+    .filter((x, i, l) => l.findIndex(y => y.r.grup === x.r.grup) === i)
+    .slice(0, n);
+}
+// Bugün ekranı için sıkı satır: simge, ad ve kademe, açıklama, ilerleme
+function rozetSatirHtml({ r, deger }) {
+  const d = Math.min(deger, r.hedef);
+  return `<li class="rh-satir" data-git="basari">${Basari.rozetIkon(r, false)}
+    <div class="rh-govde"><div class="rh-ust"><b>${esc(r.ad)}</b><span class="seviye sv${r.kademe}">${Madalya.SEVIYE[r.kademe]}</span></div>
+      <small>${esc(r.acik)}</small>
+      <div class="rh-alt"><div class="mini-ilerleme"><i style="width:${Math.min(100, 100 * deger / r.hedef)}%"></i></div><span>${d.toLocaleString('tr-TR')} / ${r.hedef.toLocaleString('tr-TR')}</span></div></div></li>`;
+}
 function rozetlerCiz() {
   const S = Istat.ozet();
-  // en yakın 3 hedef
-  const hedefler = Basari.ROZETLER.filter(r => !P.rozet[r.id])
-    .map(r => ({ r, oran: Math.min(1, r.grup.deger(S) / r.hedef) }))
-    .filter(x => x.oran > 0).sort((a, b) => b.oran - a.oran).slice(0, 3);
+  const hedefler = rozetHedefleri(S, 3);
   const kart = r => {
     const ok = P.rozet[r.id], deger = r.grup.deger(S);
     return `<div class="rozet-kart sv${r.kademe} ${ok ? 'kazanildi' : ''}">

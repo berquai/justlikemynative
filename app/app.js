@@ -18,7 +18,6 @@ const SON_KUTU = ARALIK.length - 1;
 const ZOR_CIKIS = 3; // zorlandığın kelimeler listesinden çıkmak için üst üste doğru sayısı
 const MEZUN = '9999-12-31';
 const MODLAR = { r: 'Anlama', c: 'Bağlam', p: 'Üretme' };
-const USTA = 5; // bu kutuya ulaşan mod "pekişmiş" sayılır (14 günlük aralığı geçmiş)
 
 // Aynı örnek cümle iki kez görünmesin (büyük/küçük harf ve boşluk farkı yok sayılır)
 function tekilOrnek(ex) {
@@ -165,15 +164,42 @@ function gunPlani(t = bugun()) {
   };
 }
 
-function durum(id) {
-  const s = P.w[id]; if (!s) return 'yeni';
-  if (s.seref) return 'seref';
-  const kutular = Object.values(s.m).map(v => v.b);
-  const min = Math.min(...kutular);
-  if (min >= 7) return 'usta';
-  if (min >= USTA) return 'pekisti';
-  return 'ogreniliyor';
+/* Öğrenme basamakları. Her doğru tekrar alıştırmayı bir basamak yukarı taşır, yanlış cevap başa döndürür.
+   Kelime, bütün alıştırma türlerinde ulaştığı en düşük basamakta sayılır. Basamaklar dört gruba ayrılır:
+   Öğreniliyor (1–4) → Pekişti (5–7, 14 günlük tekrar geçildi) → Ustalaştı (8, 180 gün) → Şeref Tribünü (9, 360 gün). */
+const BASAMAK = [
+  { ad: 'Tanışma', grup: 'ogreniliyor', acik: 'Yeni tanıştın; ilk tekrarlarını bekliyor' },
+  { ad: 'Tanıma', grup: 'ogreniliyor', acik: '1 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Hatırlama', grup: 'ogreniliyor', acik: '3 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Alışma', grup: 'ogreniliyor', acik: '7 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Pekişme', grup: 'pekisti', acik: '14 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Yerleşme', grup: 'pekisti', acik: '30 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Kalıcılaşma', grup: 'pekisti', acik: '60 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Ustalık', grup: 'usta', acik: '180 gün sonraki tekrarı doğru cevapladın' },
+  { ad: 'Şeref Tribünü', grup: 'seref', acik: '360 gün sonraki tekrarı da doğru cevapladın; artık sorulmaz' },
+];
+const SEREF_BASAMAK = BASAMAK.length - 1;
+// Bir alıştırma türünün basamağı (0 tabanlı): kutu 0–1 → Tanışma, kutu 2 → Tanıma (1 gün geçildi) … mezun → Şeref
+const modBasamak = v => v.d === MEZUN ? SEREF_BASAMAK : Math.max(0, v.b - 1);
+function basamak(id) {
+  const s = P.w[id]; if (!s) return -1;
+  if (s.seref) return SEREF_BASAMAK;
+  return Math.min(SEREF_BASAMAK - 1, ...Object.values(s.m).map(modBasamak));
 }
+function durum(id) { const b = basamak(id); return b < 0 ? 'yeni' : BASAMAK[b].grup; }
+// Basamak ağacı: grup başlığı (toplam) ve altında basamaklar (sayılar parantez içinde)
+function basamakAgaciHtml(say /* basamak index → sayı, -1: başlanmadı */) {
+  const n = x => (say[x] || 0).toLocaleString('tr-TR');
+  const gruplar = ['ogreniliyor', 'pekisti', 'usta', 'seref'];
+  const satir = (b, cls = '') => `<li class="${cls}" title="${esc(BASAMAK[b].acik)}"><span class="bs-no b-${b}">${b + 1}</span>${BASAMAK[b].ad} <span class="bs-say">(${n(b)})</span></li>`;
+  return `<ul class="bs-agac">${gruplar.map(g => {
+    const ic = BASAMAK.map((x, i) => i).filter(i => BASAMAK[i].grup === g);
+    const top = ic.reduce((t, i) => t + (say[i] || 0), 0).toLocaleString('tr-TR');
+    if (ic.length === 1) return `<li class="bs-grup tek" title="${esc(BASAMAK[ic[0]].acik)}"><div><span class="bs-no b-${ic[0]}">${ic[0] + 1}</span><b>${DURUM_AD[g]}</b> <span class="bs-say">(${top})</span></div></li>`;
+    return `<li class="bs-grup"><div><i class="nokta d-${g}"></i><b>${DURUM_AD[g]}</b> <span class="bs-say">(${top})</span></div><ul>${ic.map(i => satir(i)).join('')}</ul></li>`;
+  }).join('')}<li class="bs-grup bs-yeni"><div><i class="nokta d-yeni"></i>${DURUM_AD.yeni} <span class="bs-say">(${n(-1)})</span></div></li></ul>`;
+}
+const basamakSay = () => { const s = { '-1': 0 }; K.forEach(k => { const b = basamak(k.id); s[b] = (s[b] || 0) + 1; }); return s; };
 // Seviye (yaklaşık CEFR) ve konu etiketleri: Sözlük, Yazdır-Çöz ve Etüt'te süzmek için
 const SEVIYELER = ['A2', 'B1', 'B2', 'C1', 'C2'];
 const konuListesi = () => [...new Set(K.map(k => k.tp).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -183,17 +209,6 @@ function etiketSecimHtml(lv = '', tp = '', { etiketli = true } = {}) {
   return etiketli ? `<label>Seviye ${s1}</label><label>Konu ${s2}</label>` : s1 + s2;
 }
 const etiketSuz = (l, lv, tp) => l.filter(k => (!lv || k.lv === lv) && (!tp || k.tp === tp));
-// Kelimenin tekrar takvimindeki aşaması: bütün alıştırma türlerinde geçtiği en uzun aralık.
-// 0: henüz bir aralık geçmedi · 1–7: ARALIK[a] (1, 3, 7, 14, 30, 60, 180 gün) geçildi · 'seref' · 'yeni'
-function asama(id) {
-  const s = P.w[id]; if (!s) return 'yeni';
-  if (s.seref) return 'seref';
-  const min = Math.min(...Object.values(s.m).map(v => v.d === MEZUN ? SON_KUTU + 1 : v.b));
-  return Math.max(0, Math.min(SON_KUTU, min) - 1);
-}
-const ASAMALAR = ['0', ...ARALIK.slice(1, SON_KUTU).map((_, i) => String(i + 1)), 'seref', 'yeni'];
-const asamaAd = a => a === 'yeni' ? DURUM_AD.yeni : a === 'seref' ? 'Şeref Tribünü' : a === '0' ? 'Öğreniliyor' : `${ARALIK[+a]} gün`;
-const asamaIpucu = a => a === 'yeni' ? 'Henüz başlanmadı' : a === 'seref' ? '360 günlük tekrarı da doğru cevaplandı' : a === '0' ? 'Henüz bir tekrar aralığını geçmedi' : `${ARALIK[+a]} günlük aralığı geçti`;
 const DURUM_AD = { yeni: 'Henüz başlanmadı', ogreniliyor: 'Öğreniliyor', pekisti: 'Pekişti', usta: 'Ustalaştı', seref: 'Şeref Tribünü' };
 
 // Kelimeyi baştan öğrenilecekler havuzuna al (içerik değişince ya da tribünden indirilince)
@@ -400,8 +415,7 @@ function ekranBugun() {
   const yarina = vade.length - plan.planli;
   const kalanYeni = K.filter(k => !P.w[k.id]).length;
   const tekrarTanit = yenidenTanitilacaklar().length;
-  const say = Object.fromEntries(ASAMALAR.map(a => [a, 0]));
-  K.forEach(k => say[asama(k.id)]++);
+  const say = basamakSay();
   const seri = Istat.seri().simdiki;
   // önümüzdeki 7 gün
   const tahmin = [];
@@ -448,13 +462,10 @@ function ekranBugun() {
     <div class="panel">
       <h2>Kelime durumu</h2>
       <div class="durum-cubuk">
-        ${[...ASAMALAR].reverse().map(a => `<span class="a-${a}" style="flex:${say[a] || 0.0001}" title="${asamaIpucu(a)}: ${say[a]}"></span>`).join('')}
+        ${[...BASAMAK.keys()].reverse().concat(-1).map(b => `<span class="b-${b}" style="flex:${say[b] || 0.0001}" title="${b < 0 ? DURUM_AD.yeni : BASAMAK[b].ad}: ${say[b] || 0}"></span>`).join('')}
       </div>
-      <p class="soluk kucuk lejant-baslik">Geçilen tekrar aralığına göre kelimeler</p>
-      <ul class="lejant">
-        ${ASAMALAR.map(a => `<li title="${asamaIpucu(a)}"><i class="a-${a}"></i>${asamaAd(a)} <b>${say[a].toLocaleString('tr-TR')}</b></li>`).join('')}
-      </ul>
-      <p class="soluk kucuk">Toplam <b>${K.length.toLocaleString('tr-TR')}</b> kelime. Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur. Her kelime, bütün alıştırma türlerinde geçtiği en uzun aralığın satırında sayılır. Üç alıştırma türünde de 360 günlük tekrarını doğru cevapladığın kelime <b>Şeref Tribünü</b>'ne çıkar ve artık sorulmaz.</p>
+      ${basamakAgaciHtml(say)}
+      <p class="soluk kucuk">Toplam <b>${K.length.toLocaleString('tr-TR')}</b> kelime. Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur; her doğru tekrar onu bir basamak yukarı taşır, yanlış cevap başa döndürür. Kelime, bütün alıştırma türlerinde ulaştığı en düşük basamakta sayılır. ${SEREF_METNI}</p>
     </div>
     <div class="panel">
       <h2>Önümüzdeki 7 gün</h2>

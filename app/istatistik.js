@@ -32,7 +32,7 @@ const Istat = (() => {
     const duzen = Object.entries(P.sozluk).filter(([, v]) => v && v.kaynak !== 'ekle' && !v.silindi).length;
     const silinen = Object.values(P.sozluk).filter(v => v === null || (v && v.silindi)).length;
     return {
-      toplam: K.length, excel: K.length - ekle, ekle, duzen, silinen, tanisilan, say,
+      basamak: basamakSay(), toplam: K.length, excel: K.length - ekle, ekle, duzen, silinen, tanisilan, say,
       pekisenToplam: say.pekisti + say.usta + say.seref, ustaToplam: say.usta + say.seref,
       cevap, dogru, kusursuz, gece, sabah, maxGun, haftaSonu, mod, seri: seri(),
       kagitUret: P.kagitNo || 0, kagitNot: P.kagit.filter(s => s.notlandi).length,
@@ -275,9 +275,8 @@ function ekranIstatistik() {
     <div class="panel">
       <h2>Öğrenme durumu</h2>
       <div class="durum-cubuk">${['seref', 'usta', 'pekisti', 'ogreniliyor', 'yeni'].map(d => `<span class="d-${d}" style="flex:${S.say[d] || 0.0001}" data-ipucu="${DURUM_AD[d]}: ${sayi(S.say[d])}"></span>`).join('')}</div>
-      <table class="tablo kucuk-tablo"><tbody>
-        ${['yeni', 'ogreniliyor', 'pekisti', 'usta', 'seref'].map(d => `<tr><td><i class="nokta d-${d}"></i> ${DURUM_AD[d]}</td><td class="sag">${sayi(S.say[d])}</td><td class="sag soluk">${yuzde(S.say[d], S.toplam)}</td></tr>`).join('')}
-      </tbody></table>
+      ${basamakAgaciHtml(S.basamak)}
+      <p class="soluk kucuk">Kelime, bütün alıştırma türlerinde ulaştığı en düşük basamakta sayılır. Basamakların üzerine gelince ne anlama geldiği görünür.</p>
     </div>
     <div class="panel">
       <h2>Sözlük</h2>

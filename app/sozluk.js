@@ -158,19 +158,19 @@ function kelimeDetay(id) {
   const w = P.w[id], d = durum(id), kay = kaynakAd(id);
   const modSatir = m => {
     const v = w?.m[m]; if (!v) return '';
-    const aralik = v.d === MEZUN ? 'mezun ✓' : `${ARALIK[v.b]} günlük aralıkta`;
-    return `<tr><td>${MODLAR[m]}</td><td><span class="kutucuk b${Math.min(v.b, 8)}">${v.b}</span> ${aralik}</td><td>${gunMetni(v.d)}</td></tr>`;
+    const b = modBasamak(v);
+    return `<tr><td>${MODLAR[m]}</td><td><span class="bs-no b-${b}">${b + 1}</span>${BASAMAK[b].ad}</td><td>${v.d === MEZUN ? 'tamamlandı ✓' : gunMetni(v.d)}</td></tr>`;
   };
   const { el, kapat } = modal(`
     ${kelimeKarti(k)}
     <div class="detay-bilgi">
-      <span class="etiket"><i class="nokta d-${d}"></i> ${DURUM_AD[d]}</span>
+      <span class="etiket"><i class="nokta d-${d}"></i> ${DURUM_AD[d]}${w && !w.seref ? ` · ${BASAMAK[basamak(id)].ad}` : ''}</span>
       <span class="etiket">${kay.ad}</span>
-      ${w ? `<span class="etiket">Tanışma: ${new Date(w.i + 'T12:00').toLocaleDateString('tr-TR')}</span>` : ''}
+      ${w ? `<span class="etiket">Tanıştığın gün: ${new Date(w.i + 'T12:00').toLocaleDateString('tr-TR')}</span>` : ''}
       ${w?.x ? `<span class="etiket">${w.x} kez yanlış</span>` : ''}
       ${w?.seref ? `<span class="etiket altin">🏆 Şeref Tribünü'nde (${new Date(w.seref + 'T12:00').toLocaleDateString('tr-TR')})</span>` : ''}
     </div>
-    ${w && !w.seref ? `<table class="tablo kucuk-tablo"><thead><tr><th>Yön</th><th>Kutu</th><th>Sıradaki tekrar</th></tr></thead><tbody>${['r', 'c', 'p'].map(modSatir).join('')}</tbody></table>` : ''}
+    ${w && !w.seref ? `<table class="tablo kucuk-tablo"><thead><tr><th>Yön</th><th>Basamak</th><th>Sıradaki tekrar</th></tr></thead><tbody>${['r', 'c', 'p'].map(modSatir).join('')}</tbody></table>` : ''}
     <div class="butonlar">
       <button class="ana-btn" id="dDuzenle">✎ Düzenle / anlam ekle</button>
       ${!w ? `<button class="btn" id="dOncelik">${(P.oncelik || []).includes(id) ? '✓ Sıradaki yeni kelimelerde' : 'Hemen öğrenmek istiyorum'}</button>` : ''}

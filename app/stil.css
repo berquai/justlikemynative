@@ -77,16 +77,23 @@ button:disabled { opacity: .5; cursor: default; }
 .lejant { list-style: none; padding: 0; margin: .9rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; font-size: .9rem; }
 .lejant i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .45rem; }
 .lejant b { float: right; margin-right: 1rem; }
-.lejant-baslik { margin: .8rem 0 -.4rem; }
-/* Tekrar aşamaları: turuncudan (öğreniliyor) koyu yeşile (180 gün), Şeref Tribünü altın */
-.a-yeni { background: var(--d-yeni); } .a-0 { background: var(--d-ogr); } .a-seref { background: #d4a72c; }
-.a-1 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 80%, var(--d-pek)); }
-.a-2 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 55%, var(--d-pek)); }
-.a-3 { background: var(--d-pek); background: color-mix(in srgb, var(--d-ogr) 25%, var(--d-pek)); }
-.a-4 { background: var(--d-pek); }
-.a-5 { background: var(--d-pek); background: color-mix(in srgb, var(--d-pek) 65%, var(--d-usta)); }
-.a-6 { background: var(--d-usta); background: color-mix(in srgb, var(--d-pek) 35%, var(--d-usta)); }
-.a-7 { background: var(--d-usta); }
+/* Öğrenme basamakları: turuncudan (Tanışma) koyu yeşile (Ustalık), Şeref Tribünü altın */
+.b--1 { background: var(--d-yeni); } .b-0 { background: var(--d-ogr); } .b-8 { background: #d4a72c; }
+.b-1 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 82%, var(--d-pek)); }
+.b-2 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 64%, var(--d-pek)); }
+.b-3 { background: var(--d-ogr); background: color-mix(in srgb, var(--d-ogr) 46%, var(--d-pek)); }
+.b-4 { background: var(--d-pek); }
+.b-5 { background: var(--d-pek); background: color-mix(in srgb, var(--d-pek) 62%, var(--d-usta)); }
+.b-6 { background: var(--d-usta); background: color-mix(in srgb, var(--d-pek) 30%, var(--d-usta)); }
+.b-7 { background: var(--d-usta); }
+.bs-agac { list-style: none; padding: 0; margin: .9rem 0; font-size: .9rem; display: grid; gap: .45rem; }
+.bs-agac ul { list-style: none; margin: .3rem 0 0 .35rem; padding: 0 0 0 .9rem; border-left: 2px solid var(--cizgi); display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.bs-agac .bs-grup > div { display: flex; align-items: center; gap: .45rem; }
+.bs-agac .bs-yeni { color: var(--soluk); }
+.bs-say { color: var(--soluk); font-variant-numeric: tabular-nums; }
+.bs-no { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 5px; font-size: .68rem; font-weight: 700; color: #fff; margin-right: .35rem; flex: none; }
+.bs-grup.tek .bs-no { margin-right: 0; }
+.bs-no.b-0, .bs-no.b-1, .bs-no.b-2 { color: #000; } .bs-no.b-8 { color: #000; }
 .tahmin { display: flex; align-items: flex-end; gap: .5rem; height: 120px; }
 .tahmin div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; font-size: .8rem; }
 .tahmin .cubuk { width: 100%; max-width: 34px; background: var(--d-ogr); border-radius: 6px 6px 2px 2px; }
@@ -192,8 +199,8 @@ input[type=number], input[type=search], select { padding: .55rem .7rem; border-r
 .tablo td { border-bottom: 1px solid var(--cizgi); padding: .5rem .4rem; vertical-align: top; }
 .tablo tr[data-id] { cursor: pointer; } .tablo tr[data-id]:hover { background: var(--yuzey2); }
 .kutucuk { display: inline-block; width: 1.5rem; text-align: center; font-size: .7rem; font-weight: 700; border-radius: 5px; margin-right: 2px; padding: 1px 0; background: var(--d-yeni); }
-.kutucuk.b1, .kutucuk.b2 { background: var(--d-ogr); color: #000; } .kutucuk.b3, .kutucuk.b4 { background: var(--d-pek); color: #fff; }
-.kutucuk.b5, .kutucuk.b6, .kutucuk.b7, .kutucuk.b8 { background: var(--d-usta); color: var(--vurgu-yazi); }
+.kutucuk.b1, .kutucuk.b2, .kutucuk.b3, .kutucuk.b4 { background: var(--d-ogr); color: #000; } .kutucuk.b5, .kutucuk.b6, .kutucuk.b7 { background: var(--d-pek); color: #fff; }
+.kutucuk.b8 { background: var(--d-usta); color: var(--vurgu-yazi); }
 .kagit-liste, .not-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .kagit-liste li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .sil-x { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--kotu); background: var(--kotu-acik); color: var(--kotu); font-size: 1.05rem; font-weight: 800; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }

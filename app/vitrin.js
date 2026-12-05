@@ -349,7 +349,12 @@ function ekranKilavuz() {
       <li><b>Bağlam</b> (boşluklu cümle): Örnek cümledeki boşluğa uyan kelimeyi bulursun.</li>
       <li><b>Üretme</b> (Türkçe ya da tanım → İngilizce): Kelimeyi kendin yazarsın.</li></ul>
       <p>Kelime ilerledikçe alıştırma zorlaşır: şıktan seçme → harf dizme → ipuçlu yazma → serbest yazma. Küçük yazım hataları hoş görülür.</p>`],
-    ['takvim', 'Tekrar takvimi', `<p>Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur; yanlış cevapladığın hemen başa döner. Üç yönde de 14 günlük aralığı geçen kelime “pekişti”, 180 günlüğü geçen “ustalaştı” sayılır.</p>
+    ['takvim', 'Tekrar takvimi', `<p>Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur; yanlış cevapladığın hemen başa döner. Her doğru tekrar kelimeyi bir basamak yukarı taşır:</p>
+      <ul><li><b>Öğreniliyor:</b> 1 Tanışma · 2 Tanıma (1 gün) · 3 Hatırlama (3 gün) · 4 Alışma (7 gün)</li>
+      <li><b>Pekişti:</b> 5 Pekişme (14 gün) · 6 Yerleşme (30 gün) · 7 Kalıcılaşma (60 gün)</li>
+      <li><b>Ustalaştı:</b> 8 Ustalık (180 gün)</li>
+      <li><b>Şeref Tribünü:</b> 9 (360 gün)</li></ul>
+      <p>Kelime, bütün alıştırma türlerinde ulaştığı en düşük basamakta sayılır.</p>
       <p>${SEREF_METNI}</p>`],
     ...(etut ? [['saat', 'Etüt Köşesi', `<p>Günlük rutin bittiğinde ya da daha fazla çalışmak istediğinde <b>Etüt</b>'e geç. Süreyi (varsayılan 20 dakika) ve çalışma türünü seç; istediğin kadar oturum başlatabilirsin. Sayaç dakika dakika ilerler, son dakikada saniyeleri gösterir. Süre dolduğunda elindeki soruyu tamamlarsın, ardından <b>Tamamla</b>'yı ya da süreyi uzatmayı seçersin (10 dakikalık etüt 10 dakika, daha uzun etütler 20 dakika uzar).</p>
       <ul><li><b>Karışık alıştırma:</b> Anlama, bağlam ve üretme soruları karışık gelir.</li>

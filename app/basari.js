@@ -7,9 +7,9 @@ const Basari = (() => {
   const GRUPLAR = [
     { id: 'tanis', ikon: '🌱', ad: 'Kelime avcısı', acik: n => `${n} kelimeyle tanış`, deger: S => S.tanisilan,
       kademe: [[1, 'İlk adım'], [10, 'Isınma turu'], [50, 'Elli kelime'], [100, 'Yüzler kulübü'], [250, 'Çeyrek bin'], [500, 'Beş yüzler'], [1000, 'Bin kelime'], [2000, 'İki bin'], [3000, 'Üç bin']] },
-    { id: 'pekis', ikon: '🧱', ad: 'Sağlam temeller', acik: n => `${n} kelimeyi pekiştir (14 günlük aralığı geç)`, deger: S => S.pekisenToplam,
+    { id: 'pekis', ikon: '🧱', ad: 'Sağlam temeller', acik: n => `${n} kelimeyi pekiştir (5. basamak: Pekişme, 14 günlük tekrar)`, deger: S => S.pekisenToplam,
       kademe: [[10, 'İlk tuğlalar'], [50, 'Sağlam duvar'], [100, 'Yüz pekişmiş'], [250, 'Kale'], [500, 'Hafıza sarayı'], [1000, 'Bin pekişmiş']] },
-    { id: 'usta', ikon: '🎓', ad: 'Ustalık', acik: n => `${n} kelimede ustalaş (180 günlük aralığı geç)`, deger: S => S.ustaToplam,
+    { id: 'usta', ikon: '🎓', ad: 'Ustalık', acik: n => `${n} kelimede ustalaş (8. basamak: Ustalık, 180 günlük tekrar)`, deger: S => S.ustaToplam,
       kademe: [[10, 'Çırak'], [50, 'Kalfa'], [100, 'Usta'], [500, 'Üstat']] },
     { id: 'seref', ikon: '🏆', ad: 'Şeref Tribünü', acik: n => `${n} kelimeyi Şeref Tribünü'ne çıkar (bir yıl sonra da hatırla)`, deger: S => S.say.seref,
       kademe: [[1, 'Tribünün ilk konuğu'], [10, 'Onur listesi'], [50, 'Altın tribün'], [100, 'Yüzlerin onuru'], [500, 'Efsane']] },

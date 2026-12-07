@@ -480,7 +480,7 @@ function ekranYenilikler() {
   ana().innerHTML = `
   <section class="panel">
     <h1>Yenilikler</h1>
-    <p class="soluk">AnadilimGibi'deki yeni özellikler, iyileştirmeler ve düzeltmeler. Önerin ya da fark ettiğin bir sorun varsa <a href="iletisim.html">bize yaz</a>.</p>
+    <p class="soluk">AnadilimGibi'deki yeni özellikler, iyileştirmeler ve düzeltmeler. Önerin ya da fark ettiğin bir sorun varsa lütfen <a href="iletisim.html">bildir</a>.</p>
   </section>
   <ol class="yenilik-liste">
     ${YENILIKLER.map(([ds, baslik, l], i) => `<li class="panel">

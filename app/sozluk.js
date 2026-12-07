@@ -325,8 +325,10 @@ function kelimeFormu(id = null, on = {}) {
   const k = id ? KID.get(id) : null;
   const v = k || { w: on.w || '', pr: '', tr: '', p: '', d: '', ex: [], lv: '', tp: '' };
   const secili = new Set(turListesi(v.p));
-  const ozelTur = [...secili].filter(t => !TUR_AD[t]);
+  // Kullanıcının eklediği türler kalıcı seçenek olarak saklanır (P.turler); istenirse kaldırılır
+  const ozelTur = [...new Set([...(P.turler || []), ...[...secili].filter(t => !TUR_AD[t])])].filter(t => !TUR_AD[t]);
   const turBtn = (t, ad) => `<button type="button" class="tur-sec" data-tur="${esc(t)}" aria-pressed="${secili.has(t)}" title="${esc(ad || '')}">${esc(t)}</button>`;
+  const ozelBtn = t => `<span class="tur-ozel">${turBtn(t, 'Senin eklediğin tür')}<button type="button" class="tur-sil" data-sil="${esc(t)}" aria-label="“${esc(t)}” türünü seçeneklerden kaldır" title="Seçeneklerden kaldır">×</button></span>`;
   const konular = [...new Set([...konuListesi(), v.tp].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
   const { el, kapat } = modal(`
     <form id="kForm" class="kelime-form" autocomplete="off">
@@ -339,7 +341,7 @@ function kelimeFormu(id = null, on = {}) {
       <fieldset class="tur-alan">
         <legend>Kelime türü <small class="soluk">— uyan bütün türleri seç</small></legend>
         ${TUR_GRUPLARI.map(([baslik, l]) => `<div class="tur-grup"><span class="tur-baslik">${baslik}</span><div class="tur-liste">${l.map(([t, ad]) => turBtn(t, ad)).join('')}</div></div>`).join('')}
-        <div class="tur-grup"><span class="tur-baslik">Listede yoksa</span><div class="tur-liste" id="ozelTurler">${ozelTur.map(t => turBtn(t)).join('')}
+        <div class="tur-grup"><span class="tur-baslik">Listede yoksa</span><div class="tur-liste" id="ozelTurler">${ozelTur.map(ozelBtn).join('')}
           <span class="tur-ekle"><input id="yeniTur" placeholder="başka bir tür yaz" aria-label="Listede olmayan bir tür ekle" spellcheck="false"><button type="button" class="btn kucuk" id="turEkle">Ekle</button></span></div></div>
         <p class="soluk kucuk" id="turOzet"></p>
       </fieldset>
@@ -410,15 +412,28 @@ function kelimeFormu(id = null, on = {}) {
     b.setAttribute('aria-pressed', String(i < 0));
     el.dispatchEvent(new Event('input', { bubbles: true })); turOzet();
   };
+  const silBagla = b => b.onclick = () => {
+    const t = b.dataset.sil;
+    if (!confirm(`“${t}” türü seçeneklerden kaldırılsın mı?\n\nBu türü daha önce verdiğin kelimelerde etiket olduğu gibi kalır.`)) return;
+    P.turler = (P.turler || []).filter(x => x !== t); kaydet();
+    const i = turSira.indexOf(t); if (i >= 0) turSira.splice(i, 1);
+    b.closest('.tur-ozel').remove(); turOzet();
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    bildir(`“${t}” türü seçeneklerden kaldırıldı`);
+  };
   el.querySelectorAll('.tur-sec').forEach(turBagla);
+  el.querySelectorAll('.tur-sil').forEach(silBagla);
   const turEkle = () => {
     const inp = $('#yeniTur', el), t = inp.value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\//g, ' ');
     if (!t) return;
     inp.value = '';
+    if (!TUR_AD[t] && !(P.turler || []).includes(t)) { P.turler = [...(P.turler || []), t]; kaydet(); }
     const var_ = el.querySelector(`.tur-sec[data-tur="${CSS.escape(t)}"]`);
     if (var_) { if (!turSira.includes(t)) var_.click(); return; }
-    const b = document.createElement('div'); b.innerHTML = turBtn(t); const btn = b.firstChild;
-    $('#ozelTurler', el).insertBefore(btn, $('.tur-ekle', el)); turBagla(btn); btn.click();
+    const b = document.createElement('div'); b.innerHTML = ozelBtn(t); const kap = b.firstChild;
+    $('#ozelTurler', el).insertBefore(kap, $('.tur-ekle', el));
+    turBagla(kap.querySelector('.tur-sec')); silBagla(kap.querySelector('.tur-sil'));
+    kap.querySelector('.tur-sec').click();
   };
   $('#turEkle', el).onclick = turEkle;
   $('#yeniTur', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); turEkle(); } });

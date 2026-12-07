@@ -410,7 +410,7 @@ const YENILIKLER = [
   ['2026-12-07', 'Tekrar listesi, sözlükte yeni kelimeler ve tür etiketleri', [
     'Yeni <b>Tekrar listesi</b> (Daha menüsünde): tekrar sürecindeki bütün kelimelerini basamağı ve sıradaki tekrar günüyle görebilirsin. Zaten iyi bildiğin bir kelimeyi <b>“Biliyorum”</b> ile tekrar döngüsünden çıkarabilirsin; çıkardığın kelimeler ilerlemeleriyle saklanır ve istediğin zaman <b>geri alınabilir</b>. Aynı işlemi Sözlük\'te kelimenin ayrıntısından da yapabilirsin.',
     'Sözlüğe <b>43 yeni kelime</b> eklendi; sözlük <b>3.216 kelimeye</b> ulaştı ve sözlükteki bütün kelimelerin seviyesi tamamlandı.',
-    'Kelime eklerken ve düzenlerken <b>türü etiketlerle</b> seçiyorsun: bir kelimeye birden çok tür verebilirsin (ör. hem sıfat hem isim ya da hem zarf öbeği hem deyim). Tür listesi genişledi; listede olmayan bir türü de kendin yazabilirsin.',
+    'Kelime eklerken ve düzenlerken <b>türü etiketlerle</b> seçiyorsun: bir kelimeye birden çok tür verebilirsin (ör. hem sıfat hem isim ya da hem zarf öbeği hem deyim). Tür listesi genişledi; listede olmayan bir türü de ekleyebilirsin. Eklediğin tür sonraki kelimelerde de seçenek olarak çıkar, gerekirse × ile kaldırabilirsin.',
     'Kelime eklerken ve düzenlerken <b>seviye</b> (A1–C2) ve <b>konu</b> seçiliyor; seviye seçimi zorunlu, böylece sözlükte seviyesiz kelime kalmıyor.',
     'Sözlüğü indirdiğinde (CSV) seviye ve konu sütunları da geliyor.',
     'Düzeltme: “Harfleri sıraya diz” alıştırmasında uzun kelimeler telefon ekranına sığmıyordu; artık kutular ekrana göre küçülüyor.',

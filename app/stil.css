@@ -297,10 +297,18 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .tur-grup { display: grid; gap: .3rem; }
 .tur-baslik { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--soluk); font-weight: 700; }
 .tur-liste { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-.tur-sec { border: 1.5px solid var(--cizgi); background: var(--yuzey); color: var(--yazi); border-radius: 999px; padding: .28rem .7rem; font-size: .85rem; cursor: pointer; line-height: 1.2; }
+/* Seçilince genişlik değişmesin: yer koyu yazıya ve ✓ işaretine göre baştan ayrılır */
+.tur-sec { position: relative; display: inline-grid; justify-items: center; border: 1.5px solid var(--cizgi); background: var(--yuzey); color: var(--yazi); border-radius: 999px;
+  padding: .28rem .8rem .28rem 1.35rem; font-size: .85rem; cursor: pointer; line-height: 1.2; transition: background .15s, border-color .15s, color .15s; }
+.tur-sec::after { content: attr(data-tur); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
+.tur-sec::before { content: '✓'; position: absolute; left: .55rem; top: 50%; transform: translateY(-50%) scale(.4); opacity: 0; transition: opacity .15s, transform .15s; }
 .tur-sec:hover { border-color: var(--vurgu); }
 .tur-sec[aria-pressed="true"] { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 600; }
-.tur-sec[aria-pressed="true"]::before { content: '✓ '; }
+.tur-sec[aria-pressed="true"]::before { opacity: 1; transform: translateY(-50%) scale(1); }
+.tur-ozel { display: inline-flex; align-items: center; }
+.tur-ozel .tur-sec { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.tur-sil { border: 1.5px solid var(--cizgi); border-left: 0; background: var(--yuzey2); color: var(--soluk); border-radius: 0 999px 999px 0; padding: .28rem .55rem; font-size: .85rem; line-height: 1.2; cursor: pointer; align-self: stretch; }
+.tur-sil:hover { color: var(--kotu); background: var(--kotu-acik); }
 .tur-ekle { display: inline-flex; gap: .35rem; align-items: center; }
 .kelime-form .tur-ekle input { width: 11rem; padding: .3rem .6rem; border-radius: 999px; }
 .kelime-form select { width: 100%; }

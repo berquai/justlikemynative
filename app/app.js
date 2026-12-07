@@ -55,7 +55,7 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 
 function yeniIlerleme() {
   return { v: 1, updated: Date.now(), seed: Math.floor(Math.random() * 1e9),
-    ayar: { gunluk: 10, sinir: 50, yds: true, ses: '', hiz: 0.95, otoSes: true, efekt: true, otoGecis: true, tema: 'Sistem', ozelTema: {}, temaRenk: null },
+    ayar: { gunluk: 10, sinir: 50, yds: true, ses: '', hiz: 0.95, otoSes: true, efekt: true, otoGecis: true, tema: 'Gece Mavisi', ozelTema: {}, temaRenk: null },
     w: {}, gun: {}, kagit: [], kagitNo: 0, sozluk: {}, rozet: {}, oyun: {} };
 }
 function tamamla() {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2f6f5e">
+<meta name="theme-color" content="#141a28">
 <title>Kullanım Koşulları · AnadilimGibi</title>
 <link rel="canonical" href="https://anadilimgibi.com/kosullar.html">
 <meta name="description" content="AnadilimGibi kullanım koşulları.">
@@ -25,6 +25,14 @@
   footer a { color: var(--soluk); }
   @media (max-width: 600px) { article { padding: 1.1rem; } h1 { font-size: 1.4rem; } }
 </style>
+<script>
+  // Uygulamadaki tema burada da geçerli; kayıt yoksa varsayılan Gece Mavisi
+  try {
+    var p = JSON.parse(localStorage.getItem('kelimeBulmaca.v1') || '{}');
+    var r = p.ayar ? p.ayar.temaRenk : {"--zemin":"#141a28","--yuzey":"#1d2433","--yazi":"#e2e7f1","--vurgu":"#7ea2e6","--sari":"#34507f","--yuzey2":"#2b3240","--cizgi":"#3e4553","--soluk":"#9399a5","--vurgu-yazi":"#111111","--vurgu-acik":"#34425e","--iyi":"#6fcf97","--iyi-acik":"#2f4a49","--kotu":"#f08a76","--kotu-acik":"#4b3a42","--d-yeni":"#444b59","--d-ogr":"#d0913a","--d-pek":"#5c76a7","--d-usta":"#7ea2e6","color-scheme":"dark"};
+    if (r) for (var k in r) document.documentElement.style.setProperty(k, r[k]);
+  } catch (e) {}
+</script>
 </head>
 <body>
 <main>

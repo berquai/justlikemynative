@@ -214,7 +214,7 @@ function ekranTekrar() {
   <section class="panel">
     <h1>Tekrar listesi</h1>
     <p class="soluk">Tekrar sürecindeki kelimelerin. Zaten iyi bildiğin ve artık tekrar etmek istemediğin bir kelimeyi <b>Biliyorum</b> düğmesiyle tekrardan çıkarabilirsin. Çıkardığın kelimeler ilerlemeleriyle birlikte saklanır; <b>Çıkardıkların</b> sekmesinden istediğin zaman geri alabilirsin.</p>
-    <p class="uyari"><b>ÖNEMLİ:</b> Bu listeden sadece daha önceden bildiğin kelimeyi çıkar. <u>İlk kez burada karşılaştığın kelimeyi takip listesinden çıkarmanı önermiyorum.</u></p>
+    <p class="uyari"><b>ÖNEMLİ:</b> <u>Bu listeden sadece daha önceden bildiğin kelimeyi çıkar. İlk kez burada karşılaştığın kelimeyi takip listesinden çıkarmanı önermiyorum.</u></p>
     <div class="sekmeler" role="tablist" aria-label="Liste">
       <button role="tab" data-sekme="tekrar">Tekrarda <span id="tkSay1"></span></button>
       <button role="tab" data-sekme="bilinen">Çıkardıkların <span id="tkSay2"></span></button>

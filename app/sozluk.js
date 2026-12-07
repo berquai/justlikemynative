@@ -85,7 +85,7 @@ function ekranSozluk() {
         <option value="duzen" ${S.kaynak === 'duzen' ? 'selected' : ''}>Düzenlediklerim</option>
         <option value="silinen" ${S.kaynak === 'silinen' ? 'selected' : ''}>Silinenler</option>
       </select>
-      ${etiketSecimHtml(S.lv, S.tp, { etiketli: false })}
+      ${etiketSecimHtml(S.lv, S.tp, { etiketli: false, seviyesiz: true })}
       <label class="goster">Göster <select id="fBoyut" aria-label="Sayfadaki satır sayısı">${GOSTER.map(n => `<option value="${n}" ${S.boyut === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     </div>
     <div class="harf-dizin" role="group" aria-label="Harfe göre">
@@ -128,7 +128,7 @@ function listeCiz() {
   const satir = k => {
     const d = silinenMod ? null : durum(k.id);
     return `<li class="sz-satir" data-id="${esc(k.id)}" tabindex="0">
-      <div class="sz-kelime"><b>${esc(k.w)}</b> ${k.pr ? `<span class="kk-pr">/${esc(k.pr)}/</span>` : ''} ${k.p ? `<span class="etiket">${esc(k.p)}</span>` : ''}
+      <div class="sz-kelime"><b>${esc(k.w)}</b> ${k.pr ? `<span class="kk-pr">/${esc(k.pr)}/</span>` : ''} ${turEtiketleri(k.p)}
         ${!silinenMod && kaynakAd(k.id).kod !== 'excel' ? `<span class="etiket vurgu">${kaynakAd(k.id).kod === 'ekle' ? 'eklediğin' : 'düzenlendi'}</span>` : ''}</div>
       <div class="sz-anlam">${esc(k.tr || '')}</div>
       ${silinenMod ? `<button class="btn kucuk" data-geri="${esc(k.id)}">Geri yükle</button>` : `<span class="nokta d-${d}" title="${DURUM_AD[d]}"></span>`}
@@ -213,11 +213,26 @@ function geriYukle(id) {
 }
 
 /* ---------- Ekleme / düzenleme formu ---------- */
-const TURLER = ['noun', 'verb', 'adjective', 'adverb', 'phrasal verb', 'phrase', 'collocation', 'idiom', 'preposition', 'conjunction', 'grammar', 'noun/verb'];
+// Kelime türleri etiket olarak seçilir; birden çok tür "noun/verb" biçiminde saklanır (eski veriyle uyumlu)
+const TUR_GRUPLARI = [
+  ['Sözcük türleri', [['noun', 'isim'], ['verb', 'fiil'], ['adjective', 'sıfat'], ['adverb', 'zarf'], ['pronoun', 'zamir'], ['preposition', 'edat'],
+    ['conjunction', 'bağlaç'], ['determiner', 'belirleyici'], ['modal verb', 'kip fiili'], ['interjection', 'ünlem']]],
+  ['Kalıplar ve öbekler', [['phrasal verb', 'deyimsel fiil'], ['phrase', 'söz öbeği'], ['idiom', 'deyim'], ['collocation', 'eşdizim'],
+    ['fixed expression', 'kalıp ifade'], ['linking phrase', 'bağlayıcı ifade'], ['noun phrase', 'isim öbeği'], ['verb phrase', 'fiil öbeği'],
+    ['adjective phrase', 'sıfat öbeği'], ['adverbial phrase', 'zarf öbeği'], ['prepositional phrase', 'edat öbeği'], ['proverb', 'atasözü']]],
+  ['Diğer', [['grammar', 'dil bilgisi yapısı'], ['prefix', 'ön ek'], ['suffix', 'son ek'], ['abbreviation', 'kısaltma'], ['formal', 'resmî'], ['informal', 'gündelik']]],
+];
+const TUR_AD = Object.fromEntries(TUR_GRUPLARI.flatMap(([, l]) => l));
+const turListesi = p => String(p || '').split('/').map(s => s.trim()).filter(Boolean);
+const FORM_SEVIYE = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 function kelimeFormu(id = null, on = {}) {
   const k = id ? KID.get(id) : null;
-  const v = k || { w: on.w || '', pr: '', tr: '', p: '', d: '', ex: [] };
+  const v = k || { w: on.w || '', pr: '', tr: '', p: '', d: '', ex: [], lv: '', tp: '' };
+  const secili = new Set(turListesi(v.p));
+  const ozelTur = [...secili].filter(t => !TUR_AD[t]);
+  const turBtn = (t, ad) => `<button type="button" class="tur-sec" data-tur="${esc(t)}" aria-pressed="${secili.has(t)}" title="${esc(ad || '')}">${esc(t)}</button>`;
+  const konular = [...new Set([...konuListesi(), v.tp].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
   const { el, kapat } = modal(`
     <form id="kForm" class="kelime-form" autocomplete="off">
       <h2>${k ? `“${esc(k.w)}” — düzenle` : 'Yeni kelime ekle'}</h2>
@@ -225,11 +240,20 @@ function kelimeFormu(id = null, on = {}) {
       <label><span>İngilizce kelime ya da ifade <b class="zorunlu">*</b></span>
         <input name="w" required value="${esc(v.w)}" spellcheck="false" placeholder="ör. take for granted"></label>
       <div id="mevcutUyari"></div>
+      <label>Okunuş <input name="pr" value="${esc(v.pr || '')}" placeholder="ör. teyk for GRAN-tid"></label>
+      <fieldset class="tur-alan">
+        <legend>Kelime türü <small class="soluk">— uyan bütün türleri seç</small></legend>
+        ${TUR_GRUPLARI.map(([baslik, l]) => `<div class="tur-grup"><span class="tur-baslik">${baslik}</span><div class="tur-liste">${l.map(([t, ad]) => turBtn(t, ad)).join('')}</div></div>`).join('')}
+        <div class="tur-grup"><span class="tur-baslik">Listede yoksa</span><div class="tur-liste" id="ozelTurler">${ozelTur.map(t => turBtn(t)).join('')}
+          <span class="tur-ekle"><input id="yeniTur" placeholder="başka bir tür yaz" aria-label="Listede olmayan bir tür ekle" spellcheck="false"><button type="button" class="btn kucuk" id="turEkle">Ekle</button></span></div></div>
+        <p class="soluk kucuk" id="turOzet"></p>
+      </fieldset>
       <div class="form-iki">
-        <label>Okunuş <input name="pr" value="${esc(v.pr || '')}" placeholder="ör. teyk for GRAN-tid"></label>
-        <label>Kelime türü <input name="p" list="turler" value="${esc(v.p || '')}" placeholder="noun, verb, idiom…"></label>
+        <label>Seviye (yaklaşık CEFR)
+          <select name="lv"><option value="">Seçilmedi</option>${FORM_SEVIYE.map(s => `<option value="${s}" ${v.lv === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        <label>Konu
+          <select name="tp"><option value="">Seçilmedi</option>${konular.map(s => `<option value="${esc(s)}" ${v.tp === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
       </div>
-      <datalist id="turler">${TURLER.map(t => `<option value="${t}">`).join('')}</datalist>
       <label><span>Türkçe anlam(lar) <b class="zorunlu">*</b></span>
         <textarea name="tr" rows="2" required placeholder="Birden fazla anlamı ; ile ayır: Garanti görmek; değerini bilmemek">${esc(v.tr || '')}</textarea></label>
       <label>İngilizce tanım (açıklama)
@@ -281,6 +305,30 @@ function kelimeFormu(id = null, on = {}) {
   f.elements.ex.addEventListener('input', cumleKontrol);
   f.elements.yEx?.addEventListener('input', cumleKontrol);
   mevcutKontrol(); cumleKontrol();
+
+  // Tür etiketleri: dokununca seçilir/bırakılır; seçim sırası korunur
+  const turSira = [...secili];
+  const turOzet = () => { $('#turOzet', el).textContent = turSira.length ? `Seçilen: ${turSira.join(' / ')}` : 'Henüz tür seçilmedi.'; };
+  const turBagla = b => b.onclick = () => {
+    const t = b.dataset.tur, i = turSira.indexOf(t);
+    if (i >= 0) turSira.splice(i, 1); else turSira.push(t);
+    b.setAttribute('aria-pressed', String(i < 0));
+    el.dispatchEvent(new Event('input', { bubbles: true })); turOzet();
+  };
+  el.querySelectorAll('.tur-sec').forEach(turBagla);
+  const turEkle = () => {
+    const inp = $('#yeniTur', el), t = inp.value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\//g, ' ');
+    if (!t) return;
+    inp.value = '';
+    const var_ = el.querySelector(`.tur-sec[data-tur="${CSS.escape(t)}"]`);
+    if (var_) { if (!turSira.includes(t)) var_.click(); return; }
+    const b = document.createElement('div'); b.innerHTML = turBtn(t); const btn = b.firstChild;
+    $('#ozelTurler', el).insertBefore(btn, $('.tur-ekle', el)); turBagla(btn); btn.click();
+  };
+  $('#turEkle', el).onclick = turEkle;
+  $('#yeniTur', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); turEkle(); } });
+  turOzet();
+
   if (!k) wInp.focus();
   $('#fSil', el)?.addEventListener('click', () => { if (kelimeSil(id)) { kapat(); git(aktifEkran); } });
 
@@ -290,7 +338,7 @@ function kelimeFormu(id = null, on = {}) {
     const ekle = (eski, yeni, ayrac) => (yeni = yeni.trim()) ? (eski ? eski.replace(/[;\s]+$/, '') + ayrac + yeni : yeni) : eski;
     const yeni = {
       w: F.w.value.trim().replace(/\s+/g, ' '),
-      pr: F.pr.value.trim(), p: F.p.value.trim(),
+      pr: F.pr.value.trim(), p: turSira.join('/'), lv: F.lv.value, tp: F.tp.value,
       tr: ekle(F.tr.value.trim(), F.yTr?.value || '', '; '),
       d: ekle(F.d.value.trim(), F.yD?.value || '', '; '),
       ex: tekilOrnek([...F.ex.value.split('\n'), F.yEx?.value || ''].map(s => s.trim()).filter(Boolean)),
@@ -328,10 +376,10 @@ function kelimeFormu(id = null, on = {}) {
 
 /* ---------- CSV dışa aktarma (Excel'de açılır) ---------- */
 function csvIndir() {
-  const h = ['Word', 'Pronunciation', 'Meaning', 'Definition', 'Examples', 'Type', 'Durum', 'Kaynak'];
+  const h = ['Word', 'Pronunciation', 'Meaning', 'Definition', 'Examples', 'Type', 'Durum', 'Kaynak', 'Level', 'Topic'];
   const hucre = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
   const satirlar = K.slice().sort((a, b) => anahtar(a.w).localeCompare(anahtar(b.w), 'en'))
-    .map(k => [k.w, k.pr, k.tr, k.d, (k.ex || []).join(' | '), k.p, DURUM_AD[durum(k.id)], kaynakAd(k.id).ad].map(hucre).join(';'));
+    .map(k => [k.w, k.pr, k.tr, k.d, (k.ex || []).join(' | '), k.p, DURUM_AD[durum(k.id)], kaynakAd(k.id).ad, k.lv, k.tp].map(hucre).join(';'));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + [h.join(';'), ...satirlar].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `anadilimgibi-sozluk-${bugun()}.csv`; a.click();

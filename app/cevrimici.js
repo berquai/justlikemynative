@@ -246,6 +246,7 @@ const Bulmacalar = (() => {
       const k = D.kel[i];
       const bos = kelimeHucreleri(i).find(([r, c]) => !D.g[anahtar(r, c)]) || [k.r, k.c];
       aktif = { r: bos[0], c: bos[1], yon: k.yon };
+      tamKelime = true;
       guncelle(odak);
     }
     function ipucuAdim(adim) {
@@ -344,7 +345,9 @@ const Bulmacalar = (() => {
       konumla();
       if (odak && !D.bitti) { giris.value = ' '; giris.focus({ preventScroll: true }); try { giris.setSelectionRange(1, 1); } catch (e) {} }
       cubukYerles();
-      gorunurYap();
+      gorunurYap(tamKelime);
+      tamKelime = false;
+      gorunurDenetle();
     }
 
     // Dokunmatik ekranda yazarken ipucu çubuğu klavyenin hemen üstüne alınır
@@ -357,30 +360,54 @@ const Bulmacalar = (() => {
       cubuk.style.top = Math.max(0, altKenar - cubuk.offsetHeight - 6) + 'px';
     }
 
-    // Etkin kelime başlık ile ipucu çubuğu (ya da klavye) arasında bütünüyle görünsün
-    function gorunurYap() {
-      const el = aktif && $(`.bm-h[data-r="${aktif.r}"][data-c="${aktif.c}"]`, alan); if (!el) return;
+    // Görünür alan: başlık ile ipucu çubuğu (ya da klavye) arası
+    function gorunurAlan() {
       const cubukEl = $('.bm-cubuk', alan), cubuk = cubukEl.getBoundingClientRect();
       const vv = window.visualViewport, vUst = vv ? vv.offsetTop : 0, vAlt = vv ? vv.offsetTop + vv.height : innerHeight;
-      let ust, alt;
-      if (cubukEl.classList.contains('sabit')) {
+      const sabit = cubukEl.classList.contains('sabit');
+      if (sabit) {
         const baslik = document.querySelector('.ust');
-        ust = Math.max(baslik ? baslik.getBoundingClientRect().bottom : 0, vUst) + 6;
-        alt = cubuk.top - 6;
-      } else {
-        ust = Math.max(cubuk.bottom, 0) + 8;
-        alt = vAlt - (telefon() ? 80 : 12);
+        // Çubuğun yeri bir an eski kalsa bile (klavye açılırken) klavyenin üstü sınır olsun
+        return { sabit, ust: Math.max(baslik ? baslik.getBoundingClientRect().bottom : 0, vUst) + 6, alt: Math.min(cubuk.top, vAlt - cubuk.height) - 6 };
       }
-      let r = el.getBoundingClientRect();
-      const i = aktifKelime();
+      return { sabit, ust: Math.max(cubuk.bottom, vUst) + 8, alt: vAlt - (telefon() ? 80 : 12) };
+    }
+    const hucreKutu = (r, c) => $(`.bm-h[data-r="${r}"][data-c="${c}"]`, alan)?.getBoundingClientRect();
+
+    // Yeni bir kelimeye geçince kelime sığıyorsa bütünüyle gösterilir. Aynı kelimede yazarken
+    // yalnızca etkin kutu (ve sıradaki kutu) görünür tutulur; sayfa kelimenin başına geri sıçramaz.
+    let gorunenKelime, tamKelime = false;
+    function gorunurYap(zorla) {
+      const el = aktif && $(`.bm-h[data-r="${aktif.r}"][data-c="${aktif.c}"]`, alan); if (!el) return;
+      const { sabit, ust, alt } = gorunurAlan();
+      if (alt - ust < 20) return;
+      const h = el.getBoundingClientRect();
+      const i = aktifKelime(), yeniKelime = zorla === true || i !== gorunenKelime;
+      gorunenKelime = i;
+      let r = { top: h.top, bottom: h.bottom };
       if (i !== undefined) {
-        const hs = kelimeHucreleri(i), a = hs[0], b = hs[hs.length - 1];
-        const ra = $(`.bm-h[data-r="${a[0]}"][data-c="${a[1]}"]`, alan)?.getBoundingClientRect(), rb = $(`.bm-h[data-r="${b[0]}"][data-c="${b[1]}"]`, alan)?.getBoundingClientRect();
-        if (ra && rb && rb.bottom - ra.top <= alt - ust) r = { top: ra.top, bottom: rb.bottom };
+        const hs = kelimeHucreleri(i), ra = hucreKutu(...hs[0]), rb = hucreKutu(...hs[hs.length - 1]);
+        if (yeniKelime && ra && rb && rb.bottom - ra.top <= alt - ust) r = { top: ra.top, bottom: rb.bottom };
+        else {
+          // sıradaki kutu da görünsün (yazarken nereye geçeceğin belli olsun)
+          const j = hs.findIndex(([a, b]) => a === aktif.r && b === aktif.c), son = hs[j + 1] && hucreKutu(...hs[j + 1]);
+          if (son && son.bottom - h.top <= alt - ust) r = { top: Math.min(h.top, son.top), bottom: Math.max(h.bottom, son.bottom) };
+        }
       }
-      const davranis = cubukEl.classList.contains('sabit') ? 'auto' : 'smooth';
+      const davranis = sabit ? 'auto' : 'smooth';
       if (r.top < ust) scrollBy({ top: r.top - ust, behavior: davranis });
       else if (r.bottom > alt) scrollBy({ top: r.bottom - alt, behavior: davranis });
+    }
+    // Dokunmatik ekranda tarayıcı yazarken sayfayı kendi de kaydırabilir; ardından etkin kutuyu yeniden denetle
+    let gorZaman;
+    function gorunurDenetle() {
+      if (!dokunmatik()) return;
+      clearTimeout(gorZaman);
+      gorZaman = setTimeout(() => {
+        if (!alan?.isConnected || !aktif || D.bitti) return;
+        const h = hucreKutu(aktif.r, aktif.c), { ust, alt } = gorunurAlan();
+        if (h && (h.top < ust || h.bottom > alt)) gorunurYap(false);
+      }, 120);
     }
     let vvZaman;
     const vvDegisti = e => {

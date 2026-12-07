@@ -30,7 +30,13 @@ function sozlukKur() {
   const silik = v => v === null || (v && v.silindi);
   for (const k of K_TABAN) {
     if (silik(o[k.id])) continue;            // silinmiş
-    m.set(k.id, o[k.id] ? { ...k, ...o[k.id], id: k.id, ex: tekilOrnek(o[k.id].ex || k.ex) } : k);
+    const v = o[k.id];
+    if (!v) { m.set(k.id, k); continue; }
+    const b = { ...k, ...v, id: k.id, ex: tekilOrnek(v.ex || k.ex) };
+    // Kullanıcının seviye seçimi gelmeden önce eklediği ve sonradan hazır listeye alınan kelimede
+    // hazır listedeki tür etiketleri geçerli olsun
+    if (v.kaynak === 'ekle' && !('lv' in v) && k.p) b.p = k.p;
+    m.set(k.id, b);
   }
   for (const [id, v] of Object.entries(o)) if (v && !silik(v) && !m.has(id)) m.set(id, { ...v, id, ex: tekilOrnek(v.ex) });
   K_TABAN_ID ||= new Set(K_TABAN.map(k => k.id));
@@ -201,14 +207,17 @@ function basamakAgaciHtml(say /* basamak index → sayı, -1: başlanmadı */) {
 }
 const basamakSay = () => { const s = { '-1': 0 }; K.forEach(k => { const b = basamak(k.id); s[b] = (s[b] || 0) + 1; }); return s; };
 // Seviye (yaklaşık CEFR) ve konu etiketleri: Sözlük, Yazdır-Çöz ve Etüt'te süzmek için
-const SEVIYELER = ['A2', 'B1', 'B2', 'C1', 'C2'];
+const SEVIYELER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const seviyeListesi = () => SEVIYELER.filter(s => K.some(k => k.lv === s));
 const konuListesi = () => [...new Set(K.map(k => k.tp).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
-function etiketSecimHtml(lv = '', tp = '', { etiketli = true } = {}) {
-  const s1 = `<select name="lv" aria-label="Seviye"><option value="">Tüm seviyeler</option>${SEVIYELER.map(s => `<option value="${s}" ${lv === s ? 'selected' : ''}>Yaklaşık ${s}</option>`).join('')}</select>`;
+function etiketSecimHtml(lv = '', tp = '', { etiketli = true, seviyesiz = false } = {}) {
+  const s1 = `<select name="lv" aria-label="Seviye"><option value="">Tüm seviyeler</option>${seviyeListesi().map(s => `<option value="${s}" ${lv === s ? 'selected' : ''}>Yaklaşık ${s}</option>`).join('')}${seviyesiz ? `<option value="-" ${lv === '-' ? 'selected' : ''}>Seviyesi belirtilmemiş</option>` : ''}</select>`;
   const s2 = `<select name="tp" aria-label="Konu"><option value="">Tüm konular</option>${konuListesi().map(s => `<option value="${esc(s)}" ${tp === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`;
   return etiketli ? `<label>Seviye ${s1}</label><label>Konu ${s2}</label>` : s1 + s2;
 }
-const etiketSuz = (l, lv, tp) => l.filter(k => (!lv || k.lv === lv) && (!tp || k.tp === tp));
+const etiketSuz = (l, lv, tp) => l.filter(k => (!lv || (lv === '-' ? !k.lv : k.lv === lv)) && (!tp || k.tp === tp));
+// Birden çok tür "noun/verb" biçiminde saklanır; her biri ayrı etiket olarak gösterilir
+const turEtiketleri = p => String(p || '').split('/').map(s => s.trim()).filter(Boolean).map(t => `<span class="etiket">${esc(t)}</span>`).join(' ');
 const DURUM_AD = { yeni: 'Henüz başlanmadı', ogreniliyor: 'Öğreniliyor', pekisti: 'Pekişti', usta: 'Ustalaştı', seref: 'Şeref Tribünü' };
 
 // Kelimeyi baştan öğrenilecekler havuzuna al (içerik değişince ya da tribünden indirilince)
@@ -351,7 +360,7 @@ document.addEventListener('keydown', e => {
   if (klavye && !e.ctrlKey && !e.metaKey && !e.altKey) klavye(e);
 });
 
-const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'oyun', 'bulmaca', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'karsilama'];
+const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'oyun', 'bulmaca', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler', 'karsilama'];
 function git(ekran, gecmiseYaz = true) {
   // Telefonun geri tuşu uygulamadan çıkmak yerine önceki ekrana dönsün
   if (gecmiseYaz && ekran !== aktifEkran && EKRANLAR.includes(ekran)) history.pushState({ ekran }, '', '#' + ekran);
@@ -359,11 +368,11 @@ function git(ekran, gecmiseYaz = true) {
   aktifEkran = ekran; klavye = null;
   document.body.classList.toggle('karsilama-modu', ekran === 'karsilama');
   document.querySelectorAll('nav [data-git], .daha-ic [data-git]').forEach(b => b.classList.toggle('aktif', b.dataset.git === ekran));
-  const dahaIci = ['kagit', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz'].includes(ekran);
+  const dahaIci = ['kagit', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler'].includes(ekran);
   document.querySelectorAll('.daha-ac').forEach(b => b.classList.toggle('aktif', dahaIci));
   dahaKapat();
   ({ bugun: ekranBugun, calis: ekranCalis, kagit: ekranKagit, oyun: ekranOyun, bulmaca: Bulmacalar.ekran, sozluk: ekranSozluk, istatistik: ekranIstatistik,
-    basari: ekranBasari, ayar: ekranAyar, hakkinda: ekranHakkinda, kilavuz: ekranKilavuz, karsilama: ekranKarsilama, etut: ekranEtut }[ekran] || ekranBugun)();
+    basari: ekranBasari, ayar: ekranAyar, hakkinda: ekranHakkinda, kilavuz: ekranKilavuz, yenilikler: ekranYenilikler, karsilama: ekranKarsilama, etut: ekranEtut }[ekran] || ekranBugun)();
   window.scrollTo(0, 0);
 }
 document.addEventListener('click', e => {
@@ -389,7 +398,7 @@ function kelimeKarti(k, { ornekler = true } = {}) {
   const ex = ornekler ? k.ex.map(s => `<li>${vurgula(s, k.w)} ${sesBtn(s, '▶')}</li>`).join('') : '';
   return `<div class="kart-kelime">
     <div class="kk-ust"><span class="kk-w">${esc(k.w)}</span> ${sesBtn(k.w)}
-      ${k.pr ? `<span class="kk-pr">/${esc(k.pr)}/</span>` : ''} ${k.p ? `<span class="etiket">${esc(k.p)}</span>` : ''}
+      ${k.pr ? `<span class="kk-pr">/${esc(k.pr)}/</span>` : ''} ${turEtiketleri(k.p)}
       ${k.lv ? `<span class="etiket seviye-et" title="Yaklaşık seviye">≈ ${esc(k.lv)}</span>` : ''} ${k.tp ? `<span class="etiket">${esc(k.tp)}</span>` : ''}</div>
     <div class="kk-tr">${esc(k.tr)}</div>
     ${k.d ? `<div class="kk-d">${esc(k.d)}</div>` : ''}
@@ -754,7 +763,7 @@ function harfDizme(it, k) {
   ana().innerHTML = `${ilerlemeCubugu()}<section class="sahne">
     <p class="ust-baslik">${ip.etiket} — harfleri sıraya diz</p>
     <div class="soru-ipucu">${ip.html}</div>
-    <div class="dizi" id="dizi"></div>
+    <div class="dizi" id="dizi" style="--n:${Math.max(1, ...kelimeBoy)}"></div>
     <div class="harfler" id="harfler">${harf.map((x, j) => `<button class="harf" data-j="${j}">${x.h}</button>`).join('')}</div>
     <div class="butonlar orta"><button class="btn" id="geriAl">⌫ Geri al</button><button class="btn" id="vazgec">Bilmiyorum</button></div>
     <div id="geri"></div></section>`;
@@ -1615,6 +1624,7 @@ yukle();
   // Uygulama her açılışta karşılama (ana sayfa) ile başlar; belirli bir bölümün bağlantısıyla gelindiyse o bölüm açılır
   if (!h || h === 'bugun') ilk = 'karsilama';
   history.replaceState({ ekran: ilk }, '', '#' + ilk); aktifEkran = ilk; git(ilk, false); }
+yenilikNoktasi();
 // Ana ekrana eklenebilen uygulama: dosyaları önbelleğe al, internetsiz de açılsın
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 Senkron.baslat();

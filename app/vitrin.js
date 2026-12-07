@@ -404,6 +404,94 @@ function ekranKilavuz() {
   document.querySelectorAll('[data-bolum]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); document.getElementById(a.dataset.bolum)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 
+/* ================= Yenilikler (güncelleme geçmişi) ================= */
+// En yeni üstte. Yalnızca kullanıcıyı ilgilendiren değişiklikler yazılır.
+const YENILIKLER = [
+  ['2026-12-07', 'Sözlük büyüdü, kelime türleri etiket oldu', [
+    'Sözlüğe <b>43 yeni kelime</b> eklendi; sözlük <b>3.216 kelimeye</b> ulaştı.',
+    'Kelime eklerken ve düzenlerken <b>türü etiketlerle</b> seçiyorsun: bir kelimeye birden çok tür verebilirsin (ör. hem sıfat hem isim ya da hem zarf öbeği hem deyim). Tür listesi genişledi; listede olmayan bir türü de kendin yazabilirsin.',
+    'Kelime eklerken ve düzenlerken <b>seviye</b> (A1–C2) ve <b>konu</b> seçilebiliyor. Sözlük\'teki seviye süzgecinde “Seviyesi belirtilmemiş” seçeneğiyle seviyesi eksik kelimeleri bulabilirsin.',
+    'Sözlüğü indirdiğinde (CSV) seviye ve konu sütunları da geliyor.',
+    'Düzeltme: “Harfleri sıraya diz” alıştırmasında uzun kelimeler telefon ekranına sığmıyordu; artık kutular ekrana göre küçülüyor.',
+    'Düzeltme: Çengel bulmacada uzun bir kelimeyi yazarken sayfa yukarı kayıyor, etkin kutu klavyenin altında kalıyordu; artık yazdığın kutu ve sıradaki kutu görünür kalıyor.',
+    'Bu sayfa eklendi: güncelleme geçmişini buradan takip edebilirsin.',
+  ]],
+  ['2026-12-05', 'Öğrenme basamakları ve sıradaki rozetler', [
+    'Bugün ekranında <b>Sıradaki rozetler</b>: kazanmaya en yakın olduğun üç rozet ve ilerlemen.',
+    'Kelimelerin dokuz <b>öğrenme basamağında</b> nerede olduğunu Bugün, İstatistik ve Sözlük\'te görebilirsin.',
+    'Günlük alıştırma bitince Etüt Köşesi\'ne tek dokunuşla geçebiliyorsun.',
+    'Düzeltme: “Ustalaştı” durumu artık anlatıldığı gibi 180 günlük tekrarda başlıyor.',
+  ]],
+  ['2026-12-04', 'İletişim sayfası', [
+    'Önerini, sorunu ya da hata bildirimini <b>İletişim</b> sayfasındaki formdan doğrudan gönderebilirsin.',
+    'AnadilimGibi bağlantısını paylaştığında papağanlı bir önizleme görseli görünüyor.',
+  ]],
+  ['2026-12-03', 'Bulmacalar bölümü', [
+    'Yeni <b>Bulmacalar</b> bölümü: çengel bulmaca ve sözcük avı ekranda çözülüyor; sonuçlar tekrar takvimine işleniyor.',
+    'Yazdır-Çöz bulmacaları <b>PDF olarak indirilebiliyor</b>, telefonda PDF olarak paylaşılabiliyor; aynı bulmaca bir daha üretilmiyor.',
+    'Sözcük avında anlaşılır zorluk seçenekleri (Kolay, Orta, Zor) ve telefonda daha rahat bulmaca düzeni.',
+    'Çengel bulmaca ve sözcük avı için yeni rozetler.',
+  ]],
+  ['2026-12-02', 'Ayarlar ve sesler', [
+    'Ayarlar ekranı yenilendi: başlıklara ayrıldı, her değişiklik anında kaydediliyor.',
+    'Doğru, yanlış, rozet ve oturum sonu <b>sesleri</b> (Ayarlar\'dan kapatılabilir).',
+    'iPhone ve Android için resimli <b>“Ana ekrana ekle”</b> rehberi.',
+    'Eşleştirme alıştırmasında seçimi temizleme ve otomatik olarak sonraki satıra geçme.',
+    'Düzeltme: Yeni soru her zaman sayfanın başından açılıyor; telaffuz artık efekt sesleriyle üst üste binmiyor.',
+  ]],
+  ['2026-11-26', 'Günlük soru sınırı', [
+    'Günlük soru sınırını istediğin sayıya ayarlayabiliyorsun; hızlı seçim düğmeleri eklendi.',
+    'Bugün ekranında günlük başarın ve soru sınırına ne kadar kaldığı gösteriliyor.',
+    '351 kelimede birbirinin aynısı olan örnek cümleler yenileriyle değiştirildi.',
+  ]],
+  ['2026-11-15', 'Günün kelimesi ve yardımlar', [
+    '<b>Günün kelimesi</b>, öğrenme takvimi ve gelişim grafikleri.',
+    'Alıştırmalarda “Harf göster” ve “Anlamını göster” yardımları.',
+    'Etüt süresini uzatabiliyorsun.',
+    'Düzeltme: Yazı yazdığın pencereler yanlışlıkla kapanmıyor; Google Drive eşitlemesinde oturum ilk dokunuşta yenileniyor; İstatistik ekranındaki hizalama sorunları giderildi.',
+  ]],
+  ['2026-11-14', 'AnadilimGibi yayında', [
+    'Yeni ad, yeni simge, karşılama ekranı ve <b>kullanım kılavuzu</b>.',
+    '<b>Etüt Köşesi</b>: süreli çalışma; dikte, gölgeleme ve konuşma alıştırmaları.',
+    '<b>YDS / YÖKDİL</b> tarzı sorular, Parçacık Tamamlama oyunu ve eşdizimler.',
+    'Kelimelerde yaklaşık <b>seviye ve konu</b> etiketleri; Sözlük, Yazdır-Çöz ve Etüt\'te bunlara göre süzme.',
+    'Çiçek büyüt oyunu.',
+    'Sözlük gözden geçirildi: okunuşlar düzeltildi, bütün kelimelere ikinci örnek cümle eklendi.',
+  ]],
+  ['2026-11-13', 'İlk sürüm', [
+    'Aralıklı tekrar sistemi ve üç alıştırma türü (anlama, bağlam, üretme).',
+    '3.173 kelimelik sözlük; kelime ekleme ve düzenleme.',
+    'Oyunlar, Yazdır-Çöz bulmacaları, rozetler ve istatistikler.',
+    'Renk temaları ve kendi temanı oluşturma.',
+    'Google Drive ile cihazlar arası eşitleme.',
+  ]],
+];
+const YENILIK_ANAHTAR = 'kelimeBulmaca.yenilikGoruldu';
+const yenilikGorulmedi = () => { try { return (localStorage.getItem(YENILIK_ANAHTAR) || '') < YENILIKLER[0][0]; } catch (e) { return false; } };
+function yenilikNoktasi() {
+  // Yeni gelen kullanıcıya eski yenilikler duyurulmaz; nokta yalnızca uygulamayı önceden kullananlara görünür
+  if (yenilikGorulmedi() && !Object.keys(P?.w || {}).length) try { localStorage.setItem(YENILIK_ANAHTAR, YENILIKLER[0][0]); } catch (e) { }
+  const var_ = yenilikGorulmedi();
+  document.querySelectorAll('[data-git="yenilikler"], .daha-ac').forEach(b => b.classList.toggle('yeni-nokta', var_));
+}
+function ekranYenilikler() {
+  const tarih = ds => new Date(ds + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  ana().innerHTML = `
+  <section class="panel">
+    <h1>Yenilikler</h1>
+    <p class="soluk">AnadilimGibi'deki yeni özellikler, iyileştirmeler ve düzeltmeler. Önerin ya da fark ettiğin bir sorun varsa <a href="iletisim.html">bize yaz</a>.</p>
+  </section>
+  <ol class="yenilik-liste">
+    ${YENILIKLER.map(([ds, baslik, l], i) => `<li class="panel">
+      <div class="yn-ust"><time datetime="${ds}">${tarih(ds)}</time>${i === 0 ? '<span class="etiket vurgu">En yeni</span>' : ''}</div>
+      <h2>${baslik}</h2>
+      <ul class="hk-liste">${l.map(x => `<li>${x}</li>`).join('')}</ul>
+    </li>`).join('')}
+  </ol>`;
+  try { localStorage.setItem(YENILIK_ANAHTAR, YENILIKLER[0][0]); } catch (e) { }
+  yenilikNoktasi();
+}
+
 /* ================= Hakkında ================= */
 function ekranHakkinda() {
   const U = UYGULAMA;

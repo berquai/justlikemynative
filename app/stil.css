@@ -148,6 +148,10 @@ mark { background: color-mix(in srgb, var(--sari) 55%, transparent); color: inhe
 .dizi { display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; margin: 1rem 0; }
 .dizi .grup { display: flex; gap: 4px; }
 .yuva { width: 2.2rem; height: 2.6rem; border-bottom: 3px solid var(--cizgi); display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+/* Uzun kelimeler ekrana sığsın: kutular en uzun parçanın harf sayısına (--n) göre küçülür */
+.dizi { container-type: inline-size; }
+.dizi .grup { gap: min(4px, .6cqw); }
+.dizi .yuva { width: min(2.2rem, calc((100cqw - (var(--n, 1) - 1) * min(4px, .6cqw)) / var(--n, 1))); font-size: min(1.4rem, calc((100cqw - (var(--n, 1) - 1) * min(4px, .6cqw)) / var(--n, 1) * .9)); border-bottom-width: 2.5px; }
 .dizi.dogru .yuva { border-color: var(--iyi); color: var(--iyi); } .dizi.yanlis .yuva { border-color: var(--kotu); color: var(--kotu); }
 .harfler, .klavye { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .harf { width: 2.6rem; height: 2.6rem; border-radius: 10px; border: 1.5px solid var(--cizgi); background: var(--yuzey2); font-weight: 700; font-size: 1.1rem; cursor: pointer; }
@@ -163,7 +167,8 @@ mark { background: color-mix(in srgb, var(--sari) 55%, transparent); color: inhe
 .darag { width: 140px; stroke: var(--yazi); stroke-width: 4; fill: none; stroke-linecap: round; }
 .adam-kelime { display: flex; flex-wrap: wrap; gap: 6px; font-size: 1.5rem; font-weight: 700; }
 .adam-kelime span { min-width: 1.4rem; border-bottom: 3px solid var(--cizgi); text-align: center; }
-.karisik { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; font-size: 2rem; font-weight: 700; letter-spacing: .25em; margin: 1rem 0; color: var(--vurgu); }
+.karisik { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; font-size: clamp(1.2rem, 6.4vw, 2rem); font-weight: 700; letter-spacing: .25em; margin: 1rem 0; color: var(--vurgu); }
+.karisik span { max-width: 100%; overflow-wrap: anywhere; }
 
 /* Eşleştirme */
 .esle { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; }
@@ -284,6 +289,21 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .yeni-anlam { border: 1.5px dashed var(--vurgu); border-radius: 12px; padding: .6rem 1rem 1rem; display: grid; gap: .6rem; }
 .yeni-anlam legend { font-weight: 700; color: var(--vurgu); padding: 0 .3rem; }
 .butonlar .sag { margin-left: auto; }
+/* Kelime türü etiketleri (çoklu seçim) */
+.tur-alan { border: 1px solid var(--cizgi); border-radius: 12px; padding: .5rem .9rem .8rem; margin: 0; display: grid; gap: .55rem; min-width: 0; }
+.tur-alan legend { font-size: .9rem; font-weight: 600; padding: 0 .3rem; }
+.tur-alan legend small { font-weight: 400; }
+.tur-grup { display: grid; gap: .3rem; }
+.tur-baslik { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--soluk); font-weight: 700; }
+.tur-liste { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.tur-sec { border: 1.5px solid var(--cizgi); background: var(--yuzey); color: var(--yazi); border-radius: 999px; padding: .28rem .7rem; font-size: .85rem; cursor: pointer; line-height: 1.2; }
+.tur-sec:hover { border-color: var(--vurgu); }
+.tur-sec[aria-pressed="true"] { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 600; }
+.tur-sec[aria-pressed="true"]::before { content: '✓ '; }
+.tur-ekle { display: inline-flex; gap: .35rem; align-items: center; }
+.kelime-form .tur-ekle input { width: 11rem; padding: .3rem .6rem; border-radius: 999px; }
+.kelime-form select { width: 100%; }
+#turOzet { margin: 0; }
 
 /* İstatistik */
 .stat-izgara { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin-top: .6rem; }
@@ -980,3 +1000,14 @@ body:has(.bm-cubuk.sabit) .alt-nav { display: none; }
 .bm-zorluk[hidden] { display: none !important; }
 
 .zorluk-not { display: block; font-weight: 400; font-size: .78rem; color: var(--soluk); line-height: 1.35; max-width: 26em; }
+
+/* Yenilikler (güncelleme geçmişi) */
+.yenilik-liste { list-style: none; margin: 0; padding: 0; }
+.yenilik-liste > li h2 { margin: .2rem 0 .7rem; font-size: 1.2rem; }
+.yn-ust { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.yn-ust time { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--vurgu); }
+.yeni-nokta { position: relative; }
+.yeni-nokta::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--kotu); box-shadow: 0 0 0 2px var(--yuzey); }
+@media (max-width: 700px) {
+  .daha-ic button[data-git="yenilikler"] { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: .5rem; padding: 10px 4px; }
+}

@@ -250,6 +250,7 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 
 /* Ortak küçük parçalar */
 .d-seref { background: #d4a72c; }
+.d-bilinen { background: #8b97a8; }
 .nokta { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .etiket.vurgu { background: var(--vurgu-acik); color: var(--vurgu); }
 .etiket.altin { background: color-mix(in srgb, #d4a72c 25%, var(--yuzey)); color: var(--yazi); }
@@ -1009,5 +1010,22 @@ body:has(.bm-cubuk.sabit) .alt-nav { display: none; }
 .yeni-nokta { position: relative; }
 .yeni-nokta::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--kotu); box-shadow: 0 0 0 2px var(--yuzey); }
 @media (max-width: 700px) {
-  .daha-ic button[data-git="yenilikler"] { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: .5rem; padding: 10px 4px; }
+  /* Daha menüsü: 3 + 3 + 2 düzeni (son satırda iki geniş düğme) */
+  .daha-ic { grid-template-columns: repeat(6, 1fr); }
+  .daha-ic button { grid-column: span 2; }
+  .daha-ic button[data-git="hakkinda"], .daha-ic button[data-git="yenilikler"] { grid-column: span 3; }
+}
+/* Tekrar listesi */
+.tk-ust { margin-top: .9rem; }
+.tk-liste { list-style: none; padding: 0; margin: 0; }
+.tk-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .3rem 1rem; align-items: center; padding: .6rem .5rem; border-bottom: 1px solid var(--cizgi); }
+.tk-kelime { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; cursor: pointer; min-width: 0; }
+.tk-kelime:hover b { color: var(--vurgu); text-decoration: underline; }
+.tk-bilgi { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.tk-satir.tk-degisti { background: var(--yuzey2); }
+.tk-satir.tk-degisti .tk-kelime { opacity: .55; }
+@media (max-width: 700px) {
+  .tk-satir { grid-template-columns: minmax(0, 1fr) auto; }
+  .tk-bilgi { grid-column: 1; grid-row: 2; }
+  .tk-islem { grid-column: 2; grid-row: 1 / span 2; }
 }

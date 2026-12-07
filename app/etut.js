@@ -159,7 +159,7 @@ const Etut = (() => {
     return l0.length >= 4 ? l0 : K.filter(k => uygun(k.id)).map(k => k.id);
   }
   function havuzHam(kaynak) {
-    const tanis = Object.keys(P.w).filter(id => KID.has(id) && !P.w[id].seref);
+    const tanis = Object.keys(P.w).filter(id => KID.has(id) && !P.w[id].seref && !P.w[id].bilinen);
     let l = kaynak === 'hepsi' || tanis.length < 15 ? K.map(k => k.id) : tanis;
     if (kaynak === 'zor' && tanis.length >= 15) {
       const zor = tanis.filter(id => (P.w[id].x || 0) > 0 || Object.values(P.w[id].m).some(v => v.b <= 2));

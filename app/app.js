@@ -80,7 +80,7 @@ function kaydet() {
   Bulut.planla();
 }
 function gunKaydi(t = bugun()) { return (P.gun[t] ||= { n: 0, r: 0, ok: 0 }); }
-const DURUM_SIRA = ['yeni', 'ogreniliyor', 'pekisti', 'usta', 'seref'];
+const DURUM_SIRA = ['yeni', 'ogreniliyor', 'pekisti', 'usta', 'seref', 'bilinen'];
 
 // Kelimenin boşluk doldurmada kullanılabilecek cümleleri (önbellekli)
 const bosOnbellek = new Map();
@@ -135,7 +135,7 @@ function puanla(id, mod, dogru) {
 function vadesiGelenler(t = bugun()) {
   const l = [];
   for (const [id, s] of Object.entries(P.w)) {
-    if (!KID.has(id) || s.seref) continue;
+    if (!KID.has(id) || s.seref || s.bilinen) continue; // bilinen: kullanıcı "zaten biliyorum" deyip tekrardan çıkardı
     for (const [m, v] of Object.entries(s.m)) if (v.d <= t) l.push({ id, m });
   }
   return l;
@@ -185,14 +185,22 @@ const BASAMAK = [
   { ad: 'Şeref Tribünü', grup: 'seref', acik: '360 gün sonraki tekrarı da doğru cevapladın; artık sorulmaz' },
 ];
 const SEREF_BASAMAK = BASAMAK.length - 1;
+const BILINEN = -2; // basamak(): tekrardan çıkarılmış kelime
 // Bir alıştırma türünün basamağı (0 tabanlı): kutu 0–1 → Tanışma, kutu 2 → Tanıma (1 gün geçildi) … mezun → Şeref
 const modBasamak = v => v.d === MEZUN ? SEREF_BASAMAK : Math.max(0, v.b - 1);
 function basamak(id) {
   const s = P.w[id]; if (!s) return -1;
+  if (s.bilinen) return BILINEN;
   if (s.seref) return SEREF_BASAMAK;
   return Math.min(SEREF_BASAMAK - 1, ...Object.values(s.m).map(modBasamak));
 }
-function durum(id) { const b = basamak(id); return b < 0 ? 'yeni' : BASAMAK[b].grup; }
+function durum(id) { const b = basamak(id); return b === BILINEN ? 'bilinen' : b < 0 ? 'yeni' : BASAMAK[b].grup; }
+// "Zaten biliyorum": kelime tekrar döngüsünden çıkar; ilerlemesi saklanır, Tekrar listesinden geri alınabilir
+function bilinenYap(id, bilinen = true) {
+  const w = P.w[id]; if (!w) return;
+  if (bilinen) w.bilinen = bugun(); else delete w.bilinen;
+  kaydet();
+}
 // Basamak ağacı: grup başlığı (toplam) ve altında basamaklar (sayılar parantez içinde)
 function basamakAgaciHtml(say /* basamak index → sayı, -1: başlanmadı */) {
   const n = x => (say[x] || 0).toLocaleString('tr-TR');
@@ -203,7 +211,7 @@ function basamakAgaciHtml(say /* basamak index → sayı, -1: başlanmadı */) {
     const top = ic.reduce((t, i) => t + (say[i] || 0), 0).toLocaleString('tr-TR');
     if (ic.length === 1) return `<li class="bs-grup tek" title="${esc(BASAMAK[ic[0]].acik)}"><div><span class="bs-no b-${ic[0]}">${ic[0] + 1}</span><b>${DURUM_AD[g]}</b> <span class="bs-say">(${top})</span></div></li>`;
     return `<li class="bs-grup"><div><i class="nokta d-${g}"></i><b>${DURUM_AD[g]}</b> <span class="bs-say">(${top})</span></div><ul>${ic.map(i => satir(i)).join('')}</ul></li>`;
-  }).join('')}<li class="bs-grup bs-yeni"><div><i class="nokta d-yeni"></i>${DURUM_AD.yeni} <span class="bs-say">(${n(-1)})</span></div></li></ul>`;
+  }).join('')}<li class="bs-grup bs-yeni"><div><i class="nokta d-yeni"></i>${DURUM_AD.yeni} <span class="bs-say">(${n(-1)})</span></div></li>${say[BILINEN] ? `<li class="bs-grup bs-yeni"><div><i class="nokta d-bilinen"></i>${DURUM_AD.bilinen} <span class="bs-say">(${n(BILINEN)})</span> <button class="link" data-git="tekrar">listeyi gör</button></div></li>` : ''}</ul>`;
 }
 const basamakSay = () => { const s = { '-1': 0 }; K.forEach(k => { const b = basamak(k.id); s[b] = (s[b] || 0) + 1; }); return s; };
 // Seviye (yaklaşık CEFR) ve konu etiketleri: Sözlük, Yazdır-Çöz ve Etüt'te süzmek için
@@ -218,7 +226,7 @@ function etiketSecimHtml(lv = '', tp = '', { etiketli = true, seviyesiz = false 
 const etiketSuz = (l, lv, tp) => l.filter(k => (!lv || (lv === '-' ? !k.lv : k.lv === lv)) && (!tp || k.tp === tp));
 // Birden çok tür "noun/verb" biçiminde saklanır; her biri ayrı etiket olarak gösterilir
 const turEtiketleri = p => String(p || '').split('/').map(s => s.trim()).filter(Boolean).map(t => `<span class="etiket">${esc(t)}</span>`).join(' ');
-const DURUM_AD = { yeni: 'Henüz başlanmadı', ogreniliyor: 'Öğreniliyor', pekisti: 'Pekişti', usta: 'Ustalaştı', seref: 'Şeref Tribünü' };
+const DURUM_AD = { yeni: 'Henüz başlanmadı', ogreniliyor: 'Öğreniliyor', pekisti: 'Pekişti', usta: 'Ustalaştı', seref: 'Şeref Tribünü', bilinen: 'Tekrardan çıkardıkların' };
 
 // Kelimeyi baştan öğrenilecekler havuzuna al (içerik değişince ya da tribünden indirilince)
 function yenidenOgren(id) {
@@ -360,7 +368,7 @@ document.addEventListener('keydown', e => {
   if (klavye && !e.ctrlKey && !e.metaKey && !e.altKey) klavye(e);
 });
 
-const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'oyun', 'bulmaca', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler', 'karsilama'];
+const EKRANLAR = ['bugun', 'calis', 'etut', 'kagit', 'tekrar', 'oyun', 'bulmaca', 'sozluk', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler', 'karsilama'];
 function git(ekran, gecmiseYaz = true) {
   // Telefonun geri tuşu uygulamadan çıkmak yerine önceki ekrana dönsün
   if (gecmiseYaz && ekran !== aktifEkran && EKRANLAR.includes(ekran)) history.pushState({ ekran }, '', '#' + ekran);
@@ -368,10 +376,10 @@ function git(ekran, gecmiseYaz = true) {
   aktifEkran = ekran; klavye = null;
   document.body.classList.toggle('karsilama-modu', ekran === 'karsilama');
   document.querySelectorAll('nav [data-git], .daha-ic [data-git]').forEach(b => b.classList.toggle('aktif', b.dataset.git === ekran));
-  const dahaIci = ['kagit', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler'].includes(ekran);
+  const dahaIci = ['kagit', 'tekrar', 'istatistik', 'basari', 'ayar', 'hakkinda', 'kilavuz', 'yenilikler'].includes(ekran);
   document.querySelectorAll('.daha-ac').forEach(b => b.classList.toggle('aktif', dahaIci));
   dahaKapat();
-  ({ bugun: ekranBugun, calis: ekranCalis, kagit: ekranKagit, oyun: ekranOyun, bulmaca: Bulmacalar.ekran, sozluk: ekranSozluk, istatistik: ekranIstatistik,
+  ({ bugun: ekranBugun, calis: ekranCalis, kagit: ekranKagit, tekrar: ekranTekrar, oyun: ekranOyun, bulmaca: Bulmacalar.ekran, sozluk: ekranSozluk, istatistik: ekranIstatistik,
     basari: ekranBasari, ayar: ekranAyar, hakkinda: ekranHakkinda, kilavuz: ekranKilavuz, yenilikler: ekranYenilikler, karsilama: ekranKarsilama, etut: ekranEtut }[ekran] || ekranBugun)();
   window.scrollTo(0, 0);
 }
@@ -430,7 +438,7 @@ function ekranBugun() {
   const tahmin = [];
   for (let i = 1; i <= 7; i++) {
     const d = gunEkle(t, i);
-    let n = 0; for (const s of Object.values(P.w)) for (const v of Object.values(s.m)) if (v.d === d) n++;
+    let n = 0; for (const s of Object.values(P.w)) if (!s.bilinen) for (const v of Object.values(s.m)) if (v.d === d) n++;
     tahmin.push({ d, n });
   }
   const maxT = Math.max(1, ...tahmin.map(x => x.n));
@@ -539,7 +547,7 @@ function devamIc() {
   if (!o.kuyruk.length && kalanSoru && P.ayar.yds !== false && !o.ydsEklendi && o.adim > 0) {
     // Tekrarlar bitince birkaç YDS / YÖKDİL tarzı soru (tanışılan kelimelerden)
     o.ydsEklendi = true;
-    const havuz = Object.keys(P.w).filter(id => KID.has(id));
+    const havuz = Object.keys(P.w).filter(id => KID.has(id) && !P.w[id].bilinen);
     const son = [];
     for (let i = 0; i < Math.min(5, kalanSoru); i++) { const s = Yds.uret(havuz, son); son.push(s.id); o.kuyruk.push({ id: s.id, m: 'yds', soru: s, baslik: s.baslik }); }
   }

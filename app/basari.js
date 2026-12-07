@@ -195,7 +195,7 @@ function zamanCiz() {
 
 function tribunCiz() {
   const l = Object.entries(P.w).filter(([id, w]) => w.seref && KID.has(id)).sort((a, b) => b[1].seref.localeCompare(a[1].seref));
-  const aday = Object.entries(P.w).filter(([id, w]) => !w.seref && KID.has(id))
+  const aday = Object.entries(P.w).filter(([id, w]) => !w.seref && !w.bilinen && KID.has(id))
     .map(([id, w]) => ({ id, min: Math.min(...Object.values(w.m).map(v => v.d === MEZUN ? 99 : v.b)) }))
     .filter(x => x.min >= 5).sort((a, b) => b.min - a.min).slice(0, 8);
   $('#basariIcerik').innerHTML = `<section class="panel tribun">

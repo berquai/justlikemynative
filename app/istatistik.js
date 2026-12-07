@@ -15,7 +15,7 @@ const Istat = (() => {
   }
   // Tüm sayaçlar tek seferde (rozetler de bunu kullanır)
   function ozet() {
-    const say = { yeni: 0, ogreniliyor: 0, pekisti: 0, usta: 0, seref: 0 };
+    const say = { yeni: 0, ogreniliyor: 0, pekisti: 0, usta: 0, seref: 0, bilinen: 0 };
     K.forEach(k => say[durum(k.id)]++);
     let cevap = 0, dogru = 0, kusursuz = 0, gece = 0, sabah = 0, maxGun = 0, haftaSonu = 0;
     const mod = { r: { n: 0, ok: 0 }, c: { n: 0, ok: 0 }, p: { n: 0, ok: 0 } };
@@ -82,7 +82,7 @@ const Takvim = (() => {
   const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   function plan() { // ileri tarihlerdeki tekrar sayıları
     const m = {};
-    for (const [id, w] of Object.entries(P.w)) if (KID.has(id) && !w.seref) for (const v of Object.values(w.m)) if (v.d !== MEZUN) m[v.d] = (m[v.d] || 0) + 1;
+    for (const [id, w] of Object.entries(P.w)) if (KID.has(id) && !w.seref && !w.bilinen) for (const v of Object.values(w.m)) if (v.d !== MEZUN) m[v.d] = (m[v.d] || 0) + 1;
     return m;
   }
   function html() {
@@ -167,7 +167,7 @@ function ekranIstatistik() {
   const yuk = [];
   for (let i = 1; i <= 30; i++) {
     const d = gunEkle(t, i);
-    let n = 0; for (const [id, w] of Object.entries(P.w)) if (KID.has(id) && !w.seref) for (const v of Object.values(w.m)) if (v.d === d) n++;
+    let n = 0; for (const [id, w] of Object.entries(P.w)) if (KID.has(id) && !w.seref && !w.bilinen) for (const v of Object.values(w.m)) if (v.d === d) n++;
     yuk.push({ etiket: new Date(d + 'T12:00').getDate(), deger: n, ipucu: `${tarihKisa(d)}: ${n} tekrar alıştırması` });
   }
   // Haftalık yeni kelime (son 12 hafta)
@@ -274,7 +274,7 @@ function ekranIstatistik() {
   <section class="iki">
     <div class="panel">
       <h2>Öğrenme durumu</h2>
-      <div class="durum-cubuk">${['seref', 'usta', 'pekisti', 'ogreniliyor', 'yeni'].map(d => `<span class="d-${d}" style="flex:${S.say[d] || 0.0001}" data-ipucu="${DURUM_AD[d]}: ${sayi(S.say[d])}"></span>`).join('')}</div>
+      <div class="durum-cubuk">${['seref', 'usta', 'pekisti', 'ogreniliyor', 'bilinen', 'yeni'].filter(d => d !== 'bilinen' || S.say.bilinen).map(d => `<span class="d-${d}" style="flex:${S.say[d] || 0.0001}" data-ipucu="${DURUM_AD[d]}: ${sayi(S.say[d])}"></span>`).join('')}</div>
       ${basamakAgaciHtml(S.basamak)}
       <p class="soluk kucuk">Kelime, bütün alıştırma türlerinde ulaştığı en düşük basamakta sayılır. Basamakların üzerine gelince ne anlama geldiği görünür.</p>
     </div>

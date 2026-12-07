@@ -69,12 +69,14 @@ function ekranSozluk() {
   const ek = Object.values(P.sozluk).filter(v => v && v.kaynak === 'ekle' && !v.silindi).length;
   const duz = Object.entries(P.sozluk).filter(([, v]) => v && v.kaynak !== 'ekle' && !v.silindi).length;
   const sil = silinenler().length;
+  const seviyesiz = K.filter(k => !k.lv).length;
   ana().innerHTML = `
   <section class="panel">
     <div class="baslik-satir">
       <div><h1>Sözlük</h1><p class="soluk">${K.length.toLocaleString('tr-TR')} kelime · ${ek} eklediğin · ${duz} düzenlediğin${sil ? ` · ${sil} silinen` : ''}</p></div>
       <div class="butonlar ust0"><button class="ana-btn" id="yeniKelime">+ Yeni kelime</button><button class="btn" id="csvAl" title="Excel'de açılabilir">⬇ Listeyi indir (CSV)</button></div>
     </div>
+    ${seviyesiz ? `<p class="uyari kucuk">${seviyesiz} kelimenin seviyesi eksik. Seviyesini eklemek için kelimeye dokunup <b>Düzenle</b>'yi seç. <button class="link" id="seviyesizGoster">Bu kelimeleri göster</button></p>` : ''}
     <div class="liste-ust">
       <input id="ara" type="search" placeholder="Ara: İngilizce, Türkçe ya da tanım…" aria-label="Sözlükte ara" value="${esc(S.q)}">
       <select id="fDurum" aria-label="Duruma göre süz"><option value="">Tüm durumlar</option>${DURUM_SIRA.map(d => `<option value="${d}" ${S.durum === d ? 'selected' : ''}>${DURUM_AD[d]}</option>`).join('')}</select>
@@ -85,7 +87,7 @@ function ekranSozluk() {
         <option value="duzen" ${S.kaynak === 'duzen' ? 'selected' : ''}>Düzenlediklerim</option>
         <option value="silinen" ${S.kaynak === 'silinen' ? 'selected' : ''}>Silinenler</option>
       </select>
-      ${etiketSecimHtml(S.lv, S.tp, { etiketli: false, seviyesiz: true })}
+      ${etiketSecimHtml(S.lv, S.tp, { etiketli: false, seviyesiz: seviyesiz > 0 || S.lv === '-' })}
       <label class="goster">Göster <select id="fBoyut" aria-label="Sayfadaki satır sayısı">${GOSTER.map(n => `<option value="${n}" ${S.boyut === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     </div>
     <div class="harf-dizin" role="group" aria-label="Harfe göre">
@@ -95,6 +97,7 @@ function ekranSozluk() {
   </section>`;
   $('#yeniKelime').onclick = () => kelimeFormu();
   $('#csvAl').onclick = csvIndir;
+  $('#seviyesizGoster')?.addEventListener('click', () => { S.lv = '-'; ekranSozluk(); });
   const yenile = () => { S.sayfa = 0; listeCiz(); };
   $('#ara').oninput = e => { S.q = e.target.value; yenile(); };
   $('#fDurum').onchange = e => { S.durum = e.target.value; yenile(); };
@@ -164,17 +167,19 @@ function kelimeDetay(id) {
   const { el, kapat } = modal(`
     ${kelimeKarti(k)}
     <div class="detay-bilgi">
-      <span class="etiket"><i class="nokta d-${d}"></i> ${DURUM_AD[d]}${w && !w.seref ? ` · ${BASAMAK[basamak(id)].ad}` : ''}</span>
+      <span class="etiket"><i class="nokta d-${d}"></i> ${DURUM_AD[d]}${w && !w.seref && !w.bilinen ? ` · ${BASAMAK[basamak(id)].ad}` : ''}</span>
       <span class="etiket">${kay.ad}</span>
       ${w ? `<span class="etiket">Tanıştığın gün: ${new Date(w.i + 'T12:00').toLocaleDateString('tr-TR')}</span>` : ''}
       ${w?.x ? `<span class="etiket">${w.x} kez yanlış</span>` : ''}
       ${w?.seref ? `<span class="etiket altin">🏆 Şeref Tribünü'nde (${new Date(w.seref + 'T12:00').toLocaleDateString('tr-TR')})</span>` : ''}
     </div>
-    ${w && !w.seref ? `<table class="tablo kucuk-tablo"><thead><tr><th>Yön</th><th>Basamak</th><th>Sıradaki tekrar</th></tr></thead><tbody>${['r', 'c', 'p'].map(modSatir).join('')}</tbody></table>` : ''}
+    ${w?.bilinen ? `<p class="bilgi kucuk">Bu kelimeyi ${new Date(w.bilinen + 'T12:00').toLocaleDateString('tr-TR')} tarihinde “zaten biliyorum” diyerek tekrardan çıkardın; artık sorulmuyor. İlerlemen saklanıyor, istediğin zaman tekrara geri alabilirsin.</p>` : ''}
+    ${w && !w.seref && !w.bilinen ? `<table class="tablo kucuk-tablo"><thead><tr><th>Yön</th><th>Basamak</th><th>Sıradaki tekrar</th></tr></thead><tbody>${['r', 'c', 'p'].map(modSatir).join('')}</tbody></table>` : ''}
     <div class="butonlar">
       <button class="ana-btn" id="dDuzenle">✎ Düzenle / anlam ekle</button>
       ${!w ? `<button class="btn" id="dOncelik">${(P.oncelik || []).includes(id) ? '✓ Sıradaki yeni kelimelerde' : 'Hemen öğrenmek istiyorum'}</button>` : ''}
       ${w?.seref ? '<button class="btn" id="dIndir">Tribünden indir, yeniden çalış</button>' : ''}
+      ${w && !w.seref ? `<button class="btn" id="dBilinen">${w.bilinen ? 'Tekrara geri al' : 'Zaten biliyorum, tekrar etme'}</button>` : ''}
       <button class="btn tehlike" id="dSil">Sil</button>
       <button class="btn" data-kapat>Kapat</button>
     </div>`, { genis: true });
@@ -189,6 +194,96 @@ function kelimeDetay(id) {
     yenidenOgren(id); kaydet(); kapat(); bildir('Kelime yeniden öğrenilecekler arasına alındı'); git(aktifEkran);
   });
   $('#dSil', el).onclick = () => { if (kelimeSil(id)) { kapat(); git(aktifEkran); } };
+  $('#dBilinen', el)?.addEventListener('click', () => {
+    const cikar = !w.bilinen;
+    bilinenYap(id, cikar); kapat();
+    bildir(cikar ? `“${k.w}” tekrardan çıkarıldı · Tekrar listesinden geri alabilirsin` : `“${k.w}” yeniden tekrar döngüsünde`);
+    git(aktifEkran);
+  });
+}
+
+/* ---------- Tekrar listesi: tekrar sürecindeki kelimeler; "zaten biliyorum" ile çıkarma ve geri alma ---------- */
+const TekrarDurum = { q: '', sekme: 'tekrar', sira: 'tarih', goster: 50 };
+const tekrardakiler = () => Object.entries(P.w).filter(([id, w]) => KID.has(id) && !w.seref && !w.bilinen).map(([id]) => id);
+const cikarilanlar = () => Object.entries(P.w).filter(([id, w]) => KID.has(id) && w.bilinen).map(([id]) => id);
+const siradakiTekrar = id => Object.values(P.w[id].m).map(v => v.d).filter(d => d !== MEZUN).sort()[0] || '';
+
+function ekranTekrar() {
+  const T = TekrarDurum;
+  ana().innerHTML = `
+  <section class="panel">
+    <h1>Tekrar listesi</h1>
+    <p class="soluk">Tekrar sürecindeki kelimelerin. Zaten iyi bildiğin ve artık tekrar etmek istemediğin bir kelimeyi <b>Biliyorum</b> düğmesiyle tekrardan çıkarabilirsin. Çıkardığın kelimeler ilerlemeleriyle birlikte saklanır; <b>Çıkardıkların</b> sekmesinden istediğin zaman geri alabilirsin.</p>
+    <div class="sekmeler" role="tablist" aria-label="Liste">
+      <button role="tab" data-sekme="tekrar">Tekrarda <span id="tkSay1"></span></button>
+      <button role="tab" data-sekme="bilinen">Çıkardıkların <span id="tkSay2"></span></button>
+    </div>
+    <div class="liste-ust tk-ust">
+      <input id="tkAra" type="search" placeholder="Ara: İngilizce ya da Türkçe…" aria-label="Listede ara" value="${esc(T.q)}">
+      <select id="tkSira" aria-label="Sıralama">
+        <option value="tarih">Sıradaki tekrara göre</option><option value="abc">Alfabetik</option>
+        <option value="basamak">Basamağa göre (en yeniden)</option><option value="son">Son tanıştıklarım önce</option>
+      </select>
+    </div>
+    <div id="tekrarListe"></div>
+  </section>`;
+  $('#tkSira').value = T.sira;
+  $('#tkAra').oninput = e => { T.q = e.target.value; T.goster = 50; tekrarCiz(); };
+  $('#tkSira').onchange = e => { T.sira = e.target.value; tekrarCiz(); };
+  document.querySelectorAll('[data-sekme]').forEach(b => b.onclick = () => { T.sekme = b.dataset.sekme; T.goster = 50; tekrarCiz(); });
+  tekrarCiz();
+}
+
+function tekrarCiz() {
+  const T = TekrarDurum, q = anahtar(T.q);
+  const tekrar = tekrardakiler(), cikan = cikarilanlar();
+  $('#tkSay1').textContent = `(${tekrar.length.toLocaleString('tr-TR')})`;
+  $('#tkSay2').textContent = `(${cikan.length.toLocaleString('tr-TR')})`;
+  document.querySelectorAll('[data-sekme]').forEach(b => { b.classList.toggle('aktif', b.dataset.sekme === T.sekme); b.setAttribute('aria-selected', String(b.dataset.sekme === T.sekme)); });
+  const bilinenMod = T.sekme === 'bilinen';
+  let l = (bilinenMod ? cikan : tekrar).map(id => KID.get(id));
+  if (q) l = l.filter(k => anahtar(k.w).includes(q) || (k.tr || '').toLowerCase().includes(q));
+  const abc = (a, b) => anahtar(a.w).localeCompare(anahtar(b.w), 'en');
+  const sirala = {
+    tarih: (a, b) => bilinenMod ? (P.w[b.id].bilinen || '').localeCompare(P.w[a.id].bilinen || '') || abc(a, b) : siradakiTekrar(a.id).localeCompare(siradakiTekrar(b.id)) || abc(a, b),
+    abc, basamak: (a, b) => basamak(a.id) - basamak(b.id) || abc(a, b),
+    son: (a, b) => (P.w[b.id].i || '').localeCompare(P.w[a.id].i || '') || abc(a, b),
+  }[T.sira] || abc;
+  if (bilinenMod && T.sira === 'basamak') l.sort(abc); else l.sort(sirala);
+  const tarih = ds => new Date(ds + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const satir = k => {
+    const w = P.w[k.id];
+    if (bilinenMod) return `<li class="tk-satir" data-id="${esc(k.id)}">
+      <div class="tk-kelime"><b>${esc(k.w)}</b><span class="soluk">${esc(k.tr)}</span></div>
+      <div class="tk-bilgi soluk kucuk">${tarih(w.bilinen)} tarihinde çıkardın</div>
+      <div class="tk-islem"><button class="btn kucuk" data-geri-al="${esc(k.id)}">Tekrara geri al</button></div></li>`;
+    const b = basamak(k.id), d = siradakiTekrar(k.id);
+    return `<li class="tk-satir" data-id="${esc(k.id)}">
+      <div class="tk-kelime"><b>${esc(k.w)}</b><span class="soluk">${esc(k.tr)}</span></div>
+      <div class="tk-bilgi soluk kucuk"><span class="bs-no b-${b}">${b + 1}</span>${BASAMAK[b].ad} · ${d ? `tekrar: ${gunMetni(d)}` : '—'}</div>
+      <div class="tk-islem"><button class="btn kucuk" data-bil="${esc(k.id)}" title="Zaten biliyorum; bu kelimeyi artık tekrar etme">✓ Biliyorum</button></div></li>`;
+  };
+  const kutu = $('#tekrarListe');
+  kutu.innerHTML = !l.length
+    ? `<div class="bos-durum"><p>${q ? 'Aramanla eşleşen kelime yok.' : bilinenMod ? 'Tekrardan çıkardığın kelime yok.' : 'Tekrar sürecinde kelime yok. Günlük çalışmada yeni kelimelerle tanıştıkça burada listelenir.'}</p></div>`
+    : `<p class="soluk kucuk">${l.length.toLocaleString('tr-TR')} kelime${l.length > T.goster ? ` · ilk ${T.goster} gösteriliyor` : ''}</p>
+       <ul class="tk-liste">${l.slice(0, T.goster).map(satir).join('')}</ul>
+       ${l.length > T.goster ? '<div class="butonlar orta"><button class="btn" id="tkDaha">Daha fazla göster</button></div>' : ''}`;
+  $('#tkDaha')?.addEventListener('click', () => { T.goster += 100; tekrarCiz(); });
+  kutu.querySelectorAll('.tk-kelime').forEach(el => el.onclick = () => kelimeDetay(el.closest('li').dataset.id));
+  // Çıkarma ve geri alma yerinde yapılır; satırda "Geri al" kalır, böylece yanlışlıkla dokunulan kelime hemen geri alınabilir
+  const sayac = () => { $('#tkSay1').textContent = `(${tekrardakiler().length.toLocaleString('tr-TR')})`; $('#tkSay2').textContent = `(${cikarilanlar().length.toLocaleString('tr-TR')})`; };
+  const degistir = (li, cikar) => {
+    const id = li.dataset.id, k = KID.get(id);
+    bilinenYap(id, cikar); sayac();
+    li.classList.add('tk-degisti');
+    li.querySelector('.tk-bilgi').textContent = cikar ? 'Tekrardan çıkarıldı' : 'Yeniden tekrar döngüsünde';
+    const b = li.querySelector('.tk-islem button');
+    b.textContent = 'Geri al'; b.removeAttribute('title');
+    b.onclick = () => { bilinenYap(id, !cikar); sayac(); bildir(`“${k.w}” için işlem geri alındı`); tekrarCiz(); };
+  };
+  kutu.querySelectorAll('[data-bil]').forEach(b => b.onclick = () => degistir(b.closest('li'), true));
+  kutu.querySelectorAll('[data-geri-al]').forEach(b => b.onclick = () => degistir(b.closest('li'), false));
 }
 
 /* ---------- Silme / geri yükleme ---------- */
@@ -249,8 +344,8 @@ function kelimeFormu(id = null, on = {}) {
         <p class="soluk kucuk" id="turOzet"></p>
       </fieldset>
       <div class="form-iki">
-        <label>Seviye (yaklaşık CEFR)
-          <select name="lv"><option value="">Seçilmedi</option>${FORM_SEVIYE.map(s => `<option value="${s}" ${v.lv === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        <label><span>Seviye (yaklaşık CEFR) <b class="zorunlu">*</b></span>
+          <select name="lv" required><option value="">Seviye seç…</option>${FORM_SEVIYE.map(s => `<option value="${s}" ${v.lv === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         <label>Konu
           <select name="tp"><option value="">Seçilmedi</option>${konular.map(s => `<option value="${esc(s)}" ${v.tp === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
       </div>
@@ -343,7 +438,7 @@ function kelimeFormu(id = null, on = {}) {
       d: ekle(F.d.value.trim(), F.yD?.value || '', '; '),
       ex: tekilOrnek([...F.ex.value.split('\n'), F.yEx?.value || ''].map(s => s.trim()).filter(Boolean)),
     };
-    if (!yeni.w || !yeni.tr) { alert('İngilizce kelime ve Türkçe anlam zorunlu.'); return; }
+    if (!yeni.w || !yeni.tr || !yeni.lv) { alert('İngilizce kelime, Türkçe anlam ve seviye zorunlu.'); return; }
     const m = mevcutKontrol();
     if (m) { alert(`“${m.w}” zaten mevcut. Düzenlemek için “Evet, düzenle” düğmesini kullan.`); return; }
 

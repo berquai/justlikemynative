@@ -415,7 +415,7 @@ const YENILIKLER = [
     'Sözlüğü indirdiğinde (CSV) seviye ve konu sütunları da geliyor.',
     'Düzeltme: “Harfleri sıraya diz” alıştırmasında uzun kelimeler telefon ekranına sığmıyordu; artık kutular ekrana göre küçülüyor.',
     'Düzeltme: Çengel bulmacada uzun bir kelimeyi yazarken sayfa yukarı kayıyor, etkin kutu klavyenin altında kalıyordu; artık yazdığın kutu ve sıradaki kutu görünür kalıyor.',
-    'Varsayılan tema artık <b>Gece Mavisi</b>. Başka bir tema seçtiysen değişmez; istediğin zaman Ayarlar'dan değiştirebilirsin.',
+    'Varsayılan tema artık <b>Gece Mavisi</b>. Başka bir tema seçtiysen değişmez; istediğin zaman Ayarlar\'dan değiştirebilirsin.',
     'Bu sayfa eklendi: güncelleme geçmişini buradan takip edebilirsin.',
   ]],
   ['2026-12-05', 'Öğrenme basamakları ve sıradaki rozetler', [

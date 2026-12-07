@@ -142,6 +142,10 @@ const Bulmacalar = (() => {
   /* ================= Çengel bulmaca ================= */
   const Capraz = (() => {
     let cozum, hucreKel, alan, giris, yanlis = new Set();
+    // Dokunmatik ekranda telefonun klavyesi yerine sayfanın kendi harf klavyesi kullanılır
+    // (telefon klavyesi açılınca tarayıcı sayfayı kendi kaydırıyor, ızgara her harfte oynuyordu)
+    let klavyeAcik = false;
+    const KLAVYE = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
     function hazirla() {
       cozum = new Map(); hucreKel = new Map();
@@ -196,8 +200,14 @@ const Bulmacalar = (() => {
           <button class="btn" id="bmKelime">Kelimeyi aç</button>
           <button class="btn" id="bmCozum">Çözümü göster</button>
         </div>
-        <p class="soluk kucuk bm-yardim-not">Bir kutuya dokun ve yaz. Aynı kutuya yeniden dokunursan ya da boşluk tuşuna basarsan yön değişir.</p>
+        <p class="soluk kucuk bm-yardim-not">${dokunmatik() ? 'Bir kutuya dokun, alttaki harflerle yaz. Aynı kutuya yeniden dokunursan ya da ⇅ tuşuna basarsan yön değişir.' : 'Bir kutuya dokun ve yaz. Aynı kutuya yeniden dokunursan ya da boşluk tuşuna basarsan yön değişir.'}</p>
         <div id="bmSonuc"></div>
+        <div class="bm-kl-bosluk"></div>
+        <div class="bm-klavye" hidden role="group" aria-label="Harf klavyesi">
+          <div>${[...KLAVYE[0]].map(h => `<button data-k="${h}">${h}</button>`).join('')}</div>
+          <div>${[...KLAVYE[1]].map(h => `<button data-k="${h}">${h}</button>`).join('')}<button class="kl-ozel" data-kapat aria-label="Klavyeyi gizle">▾</button></div>
+          <div><button class="kl-ozel" data-yon aria-label="Yön değiştir">⇅</button>${[...KLAVYE[2]].map(h => `<button data-k="${h}">${h}</button>`).join('')}<button class="kl-ozel" data-sil aria-label="Sil">⌫</button></div>
+        </div>
       </div>`;
       giris = $('.bm-giris', kap);
       boyutla();
@@ -211,6 +221,7 @@ const Bulmacalar = (() => {
       kap.querySelectorAll('.bm-listeler li').forEach(li => li.onclick = () => kelimeyeGit(+li.dataset.kel, true));
       kap.querySelectorAll('[data-adim]').forEach(b => b.onclick = () => ipucuAdim(+b.dataset.adim));
       giris.addEventListener('keydown', tus);
+      klavyeKur();
       giris.addEventListener('input', girdi);
       giris.addEventListener('focus', () => { cubukYerles(); setTimeout(gorunurYap, 350); });
       giris.addEventListener('blur', () => setTimeout(cubukYerles, 120));
@@ -343,34 +354,55 @@ const Bulmacalar = (() => {
         if (li && !telefon()) li.scrollIntoView({ block: 'nearest' });
       }
       konumla();
-      if (odak && !D.bitti) { giris.value = ' '; giris.focus({ preventScroll: true }); try { giris.setSelectionRange(1, 1); } catch (e) {} }
+      if (odak && !D.bitti) {
+        if (dokunmatik()) klavyeAcik = true;
+        else { giris.value = ' '; giris.focus({ preventScroll: true }); try { giris.setSelectionRange(1, 1); } catch (e) {} }
+      }
       cubukYerles();
       gorunurYap(tamKelime);
       tamKelime = false;
-      gorunurDenetle();
     }
 
-    // Dokunmatik ekranda yazarken ipucu çubuğu klavyenin hemen üstüne alınır
+    // Kendi klavyemiz açıkken ipucu çubuğu klavyenin hemen üstünde sabit durur
     function cubukYerles() {
-      const cubuk = alan && $('.bm-cubuk', alan), yer = alan && $('.bm-cubuk-yer', alan); if (!cubuk || !yer) return;
-      const acik = alan.isConnected && dokunmatik() && document.activeElement === giris && !D.bitti;
-      if (!acik) { cubuk.classList.remove('sabit'); cubuk.style.top = ''; yer.style.height = ''; return; }
+      const cubuk = alan && $('.bm-cubuk', alan), yer = alan && $('.bm-cubuk-yer', alan), kl = alan && $('.bm-klavye', alan); if (!cubuk || !yer || !kl) return;
+      const acik = alan.isConnected && klavyeAcik && !D.bitti;
+      kl.hidden = !acik;
+      const bosluk = $('.bm-kl-bosluk', alan);
+      if (!acik) { cubuk.classList.remove('sabit'); cubuk.style.bottom = ''; yer.style.height = ''; bosluk.style.height = ''; return; }
       if (!cubuk.classList.contains('sabit')) { yer.style.height = cubuk.offsetHeight + 'px'; cubuk.classList.add('sabit'); }
-      const vv = window.visualViewport, altKenar = vv ? vv.offsetTop + vv.height : innerHeight;
-      cubuk.style.top = Math.max(0, altKenar - cubuk.offsetHeight - 6) + 'px';
+      cubuk.style.bottom = kl.offsetHeight + 6 + 'px';
+      // sayfanın sonu (düğmeler, ipuçları) klavyenin altında kalmasın
+      bosluk.style.height = kl.offsetHeight + cubuk.offsetHeight + 12 + 'px';
     }
 
-    // Görünür alan: başlık ile ipucu çubuğu (ya da klavye) arası
+    function klavyeKur() {
+      const kl = $('.bm-klavye', alan);
+      kl.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b || D.bitti) return;
+        if (b.hasAttribute('data-kapat')) { klavyeAcik = false; cubukYerles(); return; }
+        if (b.hasAttribute('data-sil')) { sil(); return; }
+        if (b.hasAttribute('data-yon')) { const o = aktif.yon === 'A' ? 'D' : 'A'; if (hucreKel.get(anahtar(aktif.r, aktif.c))[o] !== undefined) { aktif.yon = o; tamKelime = true; guncelle(); } return; }
+        if (b.dataset.k) yaz(b.dataset.k);
+      });
+      // Dokunmatik cihaza bağlı fiziksel klavye de çalışsın
+      const belgeTus = e => {
+        if (!alan.isConnected) return document.removeEventListener('keydown', belgeTus);
+        if (!klavyeAcik || e.target.closest('input, textarea, select')) return;
+        tus(e);
+      };
+      document.addEventListener('keydown', belgeTus);
+    }
+
+    // Görünür alan: başlık ile ipucu çubuğu arası (klavye açıkken başlık ile klavyenin üstündeki çubuk arası)
     function gorunurAlan() {
       const cubukEl = $('.bm-cubuk', alan), cubuk = cubukEl.getBoundingClientRect();
-      const vv = window.visualViewport, vUst = vv ? vv.offsetTop : 0, vAlt = vv ? vv.offsetTop + vv.height : innerHeight;
       const sabit = cubukEl.classList.contains('sabit');
       if (sabit) {
         const baslik = document.querySelector('.ust');
-        // Çubuğun yeri bir an eski kalsa bile (klavye açılırken) klavyenin üstü sınır olsun
-        return { sabit, ust: Math.max(baslik ? baslik.getBoundingClientRect().bottom : 0, vUst) + 6, alt: Math.min(cubuk.top, vAlt - cubuk.height) - 6 };
+        return { sabit, ust: (baslik ? baslik.getBoundingClientRect().bottom : 0) + 6, alt: cubuk.top - 6 };
       }
-      return { sabit, ust: Math.max(cubuk.bottom, vUst) + 8, alt: vAlt - (telefon() ? 80 : 12) };
+      return { sabit, ust: cubuk.bottom + 8, alt: innerHeight - (telefon() ? 80 : 12) };
     }
     const hucreKutu = (r, c) => $(`.bm-h[data-r="${r}"][data-c="${c}"]`, alan)?.getBoundingClientRect();
 
@@ -394,29 +426,10 @@ const Bulmacalar = (() => {
           if (son && son.bottom - h.top <= alt - ust) r = { top: Math.min(h.top, son.top), bottom: Math.max(h.bottom, son.bottom) };
         }
       }
-      const davranis = sabit ? 'auto' : 'smooth';
+      const davranis = 'smooth';
       if (r.top < ust) scrollBy({ top: r.top - ust, behavior: davranis });
       else if (r.bottom > alt) scrollBy({ top: r.bottom - alt, behavior: davranis });
     }
-    // Dokunmatik ekranda tarayıcı yazarken sayfayı kendi de kaydırabilir; ardından etkin kutuyu yeniden denetle
-    let gorZaman;
-    function gorunurDenetle() {
-      if (!dokunmatik()) return;
-      clearTimeout(gorZaman);
-      gorZaman = setTimeout(() => {
-        if (!alan?.isConnected || !aktif || D.bitti) return;
-        const h = hucreKutu(aktif.r, aktif.c), { ust, alt } = gorunurAlan();
-        if (h && (h.top < ust || h.bottom > alt)) gorunurYap(false);
-      }, 120);
-    }
-    let vvZaman;
-    const vvDegisti = e => {
-      if (!alan?.isConnected || document.activeElement !== giris) return;
-      cubukYerles();
-      if (e.type === 'resize') { clearTimeout(vvZaman); vvZaman = setTimeout(() => { cubukYerles(); gorunurYap(); }, 80); }
-    };
-    if (window.visualViewport) { visualViewport.addEventListener('resize', vvDegisti); visualViewport.addEventListener('scroll', vvDegisti); }
-
     function kontrol() {
       yanlis = new Set();
       let bos = 0;
@@ -429,7 +442,7 @@ const Bulmacalar = (() => {
     function tamamKontrol() {
       if (D.bitti) return;
       for (const [key, h] of cozum) if (D.g[key] !== h) return;
-      D.bitti = true; giris.blur(); guncelle(); bitir(alan);
+      D.bitti = true; giris.blur(); klavyeAcik = false; guncelle(); bitir(alan);
     }
 
     return { ciz };

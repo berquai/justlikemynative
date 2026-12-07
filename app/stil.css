@@ -945,10 +945,21 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .bm .cizgi { display: inline-block; width: 2.4em; border-bottom: 1.5px solid currentColor; vertical-align: baseline; }
 .bm-cubuk { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 12px; background: var(--vurgu-acik); border-left: 4px solid var(--vurgu); margin-bottom: 1rem;
   position: sticky; top: 62px; z-index: 3; box-shadow: var(--golge); }
-.bm-cubuk.sabit { position: fixed; left: 8px; right: 8px; margin: 0; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.22); background: color-mix(in srgb, var(--vurgu) 14%, var(--yuzey)); }
+.bm-cubuk.sabit { position: fixed; left: 8px; right: 8px; top: auto !important; margin: 0; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.22); background: color-mix(in srgb, var(--vurgu) 14%, var(--yuzey)); }
 .bm-cubuk-yer { margin-bottom: 1rem; }
 .bm-cubuk-yer:not([style*="height"]) { display: none; }
 body:has(.bm-cubuk.sabit) .alt-nav { display: none; }
+/* Dokunmatik ekranda bulmacanın kendi harf klavyesi */
+.bm-klavye { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; gap: 7px; padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--yazi) 8%, var(--zemin)); border-top: 1px solid var(--cizgi); box-shadow: 0 -4px 18px rgba(0,0,0,.18);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bm-klavye[hidden] { display: none; }
+.bm-klavye > div { display: flex; justify-content: center; gap: 5px; }
+.bm-klavye button { flex: 0 1 calc((100% - 45px) / 10); max-width: 54px; height: 46px; padding: 0; border: 0; border-radius: 7px; background: var(--yuzey); color: var(--yazi);
+  font: 600 1.15rem/1 inherit; box-shadow: 0 1px 0 color-mix(in srgb, var(--yazi) 25%, transparent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bm-klavye button:active { background: var(--vurgu); color: var(--vurgu-yazi); }
+.bm-klavye button.kl-ozel { background: var(--yuzey2); color: var(--soluk); font-size: 1.25rem; }
+.bm-klavye > div:last-child button.kl-ozel { flex-basis: calc((100% - 45px) / 10 * 1.5); max-width: 76px; }
 .bm-cubuk-ic { flex: 1; min-width: 0; }
 .bm-yon { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--vurgu); margin-bottom: .15rem; }
 .bm-aktif-ip { line-height: 1.4; }

@@ -414,7 +414,7 @@ const YENILIKLER = [
     'Kelime eklerken ve düzenlerken <b>seviye</b> (A1–C2) ve <b>konu</b> seçiliyor; seviye seçimi zorunlu, böylece sözlükte seviyesiz kelime kalmıyor.',
     'Sözlüğü indirdiğinde (CSV) seviye ve konu sütunları da geliyor.',
     'Düzeltme: “Harfleri sıraya diz” alıştırmasında uzun kelimeler telefon ekranına sığmıyordu; artık kutular ekrana göre küçülüyor.',
-    'Düzeltme: Çengel bulmacada uzun bir kelimeyi yazarken sayfa yukarı kayıyor, etkin kutu klavyenin altında kalıyordu; artık yazdığın kutu ve sıradaki kutu görünür kalıyor.',
+    'Çengel bulmacada telefonda ve tablette artık uygulamanın kendi <b>harf klavyesi</b> açılıyor. Telefon klavyesi açılınca sayfa yazarken aşağı yukarı kayıyordu; yeni klavyeyle bulmaca yerinde duruyor ve ızgaraya daha çok yer kalıyor. ⇅ ile yön değiştirir, ▾ ile klavyeyi gizlersin.',
     'Varsayılan tema artık <b>Gece Mavisi</b>. Başka bir tema seçtiysen değişmez; istediğin zaman Ayarlar\'dan değiştirebilirsin.',
     'Bu sayfa eklendi: güncelleme geçmişini buradan takip edebilirsin.',
   ]],

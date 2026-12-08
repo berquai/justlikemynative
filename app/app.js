@@ -62,6 +62,12 @@ function tamamla() {
   P.ayar = Object.assign(yeniIlerleme().ayar, P.ayar);
   P.kagit ||= []; P.gun ||= {}; P.sozluk ||= {}; P.rozet ||= {}; P.oyun ||= {};
   sozlukKur();
+  // Kaldırılan bir temayı seçmiş olan, aynı renkleri Özel temada kullanmaya devam eder (özel renkleri yoksa)
+  if (Tema.ESKI[P.ayar.tema]) {
+    const bos = !P.ayar.ozelTema || !Object.keys(P.ayar.ozelTema).length;
+    if (bos) P.ayar.ozelTema = { ...Tema.ESKI[P.ayar.tema] };
+    P.ayar.tema = bos ? Tema.OZEL : 'Nane';
+  }
   temaUygula();
 }
 function yukle() {

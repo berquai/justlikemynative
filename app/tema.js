@@ -15,14 +15,18 @@ const Tema = (() => {
     'Nane': { zemin: '#f6f3ee', yuzey: '#ffffff', yazi: '#1f2328', vurgu: '#2f6f5e', isaret: '#f3d36b' },
     'Kâğıt': { zemin: '#f3eee2', yuzey: '#fffaf0', yazi: '#302e29', vurgu: '#9a7b22', isaret: '#e8d98d' },
     'Sepya': { zemin: '#e9dcc3', yuzey: '#f5ead3', yazi: '#46351f', vurgu: '#9c6b30', isaret: '#e2c27f' },
-    'Bulut': { zemin: '#eceff2', yuzey: '#ffffff', yazi: '#25303a', vurgu: '#4f7cac', isaret: '#cfe0f3' },
     'Lavanta': { zemin: '#f1eef6', yuzey: '#ffffff', yazi: '#2b2635', vurgu: '#7357a8', isaret: '#e3d4f7' },
     'Gece': { zemin: '#16181b', yuzey: '#1f2226', yazi: '#e8e6e3', vurgu: '#6cc0a5', isaret: '#8a7a3c' },
     'Gece Mavisi': { zemin: '#141a28', yuzey: '#1d2433', yazi: '#e2e7f1', vurgu: '#7ea2e6', isaret: '#34507f' },
     'Orman': { zemin: '#171d19', yuzey: '#202823', yazi: '#dfe6d8', vurgu: '#8cc276', isaret: '#3d5a37' },
+    // Göz yormayan sakin koyu temalar: düşük doygunluk, saf beyaz metin yok, doğru/yanlış renkleri de soluk
+    'Loş': { zemin: '#1c1d21', yuzey: '#232529', yazi: '#d4d5d8', vurgu: '#8e9bb4', isaret: '#4a4f5c', iyi: '#7fa88c', kotu: '#c27b78', ogr: '#c2a56a' },
+    'Adaçayı': { zemin: '#1a1f1c', yuzey: '#212723', yazi: '#d3dbd4', vurgu: '#8fae96', isaret: '#4f5944', iyi: '#86ad8e', kotu: '#c0807a', ogr: '#c4a768' },
     'Yüksek Kontrast': { zemin: '#000000', yuzey: '#0d0d0d', yazi: '#ffffff', vurgu: '#ffd400', isaret: '#ffd400' },
   };
   const SISTEM = 'Sistem', OZEL = 'Özel';
+  // Kaldırılan temalar: seçmiş olanların renkleri korunur (bkz. app.js tamamla)
+  const ESKI = { 'Bulut': { zemin: '#eceff2', yuzey: '#ffffff', yazi: '#25303a', vurgu: '#4f7cac', isaret: '#cfe0f3' } };
 
   const hex = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const yap = a => '#' + a.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
@@ -34,8 +38,8 @@ const Tema = (() => {
   function turet(t) {
     const { zemin, yuzey, yazi, vurgu, isaret } = t;
     const koyu = koyuMu(yuzey);
-    const iyi = koyu ? '#6fcf97' : '#2e7d4f', kotu = koyu ? '#f08a76' : '#b3412f';
-    const ogr = koyu ? '#d0913a' : '#e8a54b';
+    const iyi = t.iyi || (koyu ? '#6fcf97' : '#2e7d4f'), kotu = t.kotu || (koyu ? '#f08a76' : '#b3412f');
+    const ogr = t.ogr || (koyu ? '#d0913a' : '#e8a54b');
     return {
       '--zemin': zemin, '--yuzey': yuzey, '--yazi': yazi, '--vurgu': vurgu, '--sari': isaret,
       '--yuzey2': karis(yuzey, yazi, koyu ? 0.07 : 0.05),
@@ -52,7 +56,7 @@ const Tema = (() => {
   }
 
   function renkler(ad, ozel) {
-    if (ad === OZEL) return Object.assign({}, HAZIR['Nane'], ozel || {});
+    if (ad === OZEL) { const o = Object.assign({}, HAZIR['Nane'], ozel || {}); delete o.iyi; delete o.kotu; delete o.ogr; return o; }
     return HAZIR[ad] || null;
   }
   // Uygula; döndürdüğü değişkenler bir sonraki açılışta erken uygulanmak üzere saklanır
@@ -74,5 +78,5 @@ const Tema = (() => {
       <i style="background:${r.yuzey};border-color:${karis(r.yuzey, r.yazi, 0.15)}"><b style="background:${r.yazi}"></b><b style="background:${r.vurgu};width:45%"></b></i>
       <s style="background:${r.vurgu}"></s><s style="background:${r.isaret}"></s></span>`;
   }
-  return { ROLLER, HAZIR, SISTEM, OZEL, uygula, ornek, renkler };
+  return { ROLLER, HAZIR, ESKI, SISTEM, OZEL, uygula, ornek, renkler };
 })();

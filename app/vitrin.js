@@ -407,6 +407,10 @@ function ekranKilavuz() {
 /* ================= Yenilikler (güncelleme geçmişi) ================= */
 // En yeni üstte. Yalnızca kullanıcıyı ilgilendiren değişiklikler yazılır.
 const YENILIKLER = [
+  ['2026-12-08', 'Göz yormayan iki yeni tema: Loş ve Adaçayı', [
+    'Ayarlar → Tema\'ya iki sakin koyu tema eklendi: <b>Loş</b> (nötr koyu gri) ve <b>Adaçayı</b> (koyu yeşil-gri). Renkleri soluk, metinleri yumuşak; doğru/yanlış renkleri de göz almıyor. Parlak renkler gözünü yoruyorsa bunları deneyebilirsin.',
+    '<b>Bulut</b> teması listeden kaldırıldı. Bu temayı kullanıyorsan renklerin değişmez: aynı renkler <b>Özel</b> temaya aktarıldı.',
+  ]],
   ['2026-12-07', 'Tekrar listesi, sözlükte yeni kelimeler ve tür etiketleri', [
     'Yeni <b>Tekrar listesi</b> (Daha menüsünde): tekrar sürecindeki bütün kelimelerini tek listede görebilirsin; her kelimenin hangi basamakta olduğu ve bir sonraki tekrarının hangi gün yapılacağı yazar. Zaten iyi bildiğin bir kelimeyi <b>“Biliyorum”</b> ile tekrar döngüsünden çıkarabilirsin; çıkardığın kelimeler ilerlemeleriyle saklanır ve istediğin zaman <b>geri alınabilir</b>. Aynı işlemi Sözlük\'te kelimenin ayrıntısından da yapabilirsin.',
     'Sözlüğe <b>43 yeni kelime</b> eklendi; sözlük <b>3.216 kelimeye</b> ulaştı ve sözlükteki bütün kelimelerin seviyesi tamamlandı.',

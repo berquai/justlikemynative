@@ -407,6 +407,10 @@ function ekranKilavuz() {
 /* ================= Yenilikler (güncelleme geçmişi) ================= */
 // En yeni üstte. Yalnızca kullanıcıyı ilgilendiren değişiklikler yazılır.
 const YENILIKLER = [
+  ['2026-12-18', 'Yazma alıştırmalarında İngilizce klavye', [
+    'Telefonda ve tablette kelime yazdığın alıştırmalarda (yazma, dikte, harfleri düzelt) artık uygulamanın kendi <b>İngilizce klavyesi</b> açılıyor: Türkçe harf ve rakam yok, otomatik düzeltme cevabını değiştirmiyor. Telefonunun klavyesini tercih edersen Ayarlar → Sesler ve alıştırma\'dan kapatabilirsin.',
+    'Cevapta yanlışlıkla Türkçe harf yazarsan (ör. <b>ı</b>, <b>ş</b>, <b>ç</b>) artık hata sayılmıyor: <b>chıc</b> yazınca <b>chic</b> olarak kabul edilir.',
+  ]],
   ['2026-12-08', 'Göz yormayan iki yeni tema: Loş ve Adaçayı', [
     'Ayarlar → Tema\'ya iki sakin koyu tema eklendi: <b>Loş</b> (nötr koyu gri) ve <b>Adaçayı</b> (koyu yeşil-gri). Renkleri soluk, metinleri yumuşak; doğru/yanlış renkleri de göz almıyor. Parlak renkler gözünü yoruyorsa bunları deneyebilirsin.',
     '<b>Bulut</b> teması listeden kaldırıldı. Bu temayı kullanıyorsan renklerin değişmez: aynı renkler <b>Özel</b> temaya aktarıldı.',

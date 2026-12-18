@@ -1,6 +1,9 @@
 // Metin yardımcıları + kâğıt bulmaca üreticileri (çengel, harf yerleştirme, sözcük avı)
 'use strict';
 
+// Türkçe klavyeden gelen harfleri İngilizce karşılığına çevir (ı→i, ş→s, ç→c, ğ→g, ö→o, ü→u, é→e …)
+const ingilizceHarf = s => String(s).replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 const Metin = (() => {
   const POSS = new Set(["my", "your", "his", "her", "its", "our", "their", "one's", "ones", "someone's", "somebody's"]);
   const YER_TUTUCU = new Set(["sth", "sb", "someone", "something", "somewhere", "x", "...", "v3"]);
@@ -8,7 +11,7 @@ const Metin = (() => {
 
   // Kelimeyi karşılaştırma için sadeleştir
   function norm(s) {
-    return String(s).toLowerCase()
+    return ingilizceHarf(s).toLowerCase()
       .replace(/[’‘`´]/g, "'")
       .replace(/\(.*?\)/g, ' ')
       .replace(/[^a-z' -]/g, ' ')

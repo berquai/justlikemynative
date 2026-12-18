@@ -960,6 +960,12 @@ body:has(.bm-cubuk.sabit) .alt-nav { display: none; }
 .bm-klavye button:active { background: var(--vurgu); color: var(--vurgu-yazi); }
 .bm-klavye button.kl-ozel { background: var(--yuzey2); color: var(--soluk); font-size: 1.25rem; }
 .bm-klavye > div:last-child button.kl-ozel { flex-basis: calc((100% - 45px) / 10 * 1.5); max-width: 76px; }
+/* Yazma alıştırmalarının İngilizce ekran klavyesi */
+.yaz-klavye > div:nth-child(3) button.kl-ozel { flex-basis: calc((100% - 45px) / 10 * 1.5); max-width: 76px; }
+.yaz-klavye button.kl-bosluk { flex: 1 1 auto; max-width: 340px; font-size: .95rem; font-weight: 500; color: var(--soluk); }
+.yaz-klavye button.kl-tamam { background: var(--vurgu); color: var(--vurgu-yazi); }
+body.yaz-klavye-acik { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+body.yaz-klavye-acik .alt-nav { display: none; }
 .bm-cubuk-ic { flex: 1; min-width: 0; }
 .bm-yon { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--vurgu); margin-bottom: .15rem; }
 .bm-aktif-ip { line-height: 1.4; }

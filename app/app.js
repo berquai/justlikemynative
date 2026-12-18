@@ -55,7 +55,7 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 
 function yeniIlerleme() {
   return { v: 1, updated: Date.now(), seed: Math.floor(Math.random() * 1e9),
-    ayar: { gunluk: 10, sinir: 50, yds: true, ses: '', hiz: 0.95, otoSes: true, efekt: true, otoGecis: true, tema: 'Gece Mavisi', ozelTema: {}, temaRenk: null },
+    ayar: { gunluk: 10, sinir: 50, yds: true, ses: '', hiz: 0.95, otoSes: true, efekt: true, otoGecis: true, ekranKlavye: true, tema: 'Gece Mavisi', ozelTema: {}, temaRenk: null },
     w: {}, gun: {}, kagit: [], kagitNo: 0, sozluk: {}, rozet: {}, oyun: {} };
 }
 function tamamla() {
@@ -359,7 +359,8 @@ document.addEventListener('change', e => {
   P.ayar[a.dataset.anahtar] = a.checked; kaydet();
   document.querySelectorAll(`[data-anahtar="${a.dataset.anahtar}"]`).forEach(x => { x.checked = a.checked; });
   if (a.dataset.anahtar === 'efekt' && a.checked) Efekt.cal('dogru');
-  bildir(({ otoGecis: 'Otomatik geçiş', efekt: 'Sesler', otoSes: 'Otomatik seslendirme', yds: 'YDS / YÖKDİL soruları' }[a.dataset.anahtar] || 'Ayar') + (a.checked ? ' açıldı' : ' kapatıldı'));
+  if (a.dataset.anahtar === 'ekranKlavye' && !a.checked) EkranKlavye.gizle();
+  bildir(({ otoGecis: 'Otomatik geçiş', efekt: 'Sesler', otoSes: 'Otomatik seslendirme', yds: 'YDS / YÖKDİL soruları', ekranKlavye: 'Uygulamanın klavyesi' }[a.dataset.anahtar] || 'Ayar') + (a.checked ? ' açıldı' : ' kapatıldı'));
 });
 
 const sesBtn = (metin, etiket = '🔊') => `<button class="ses" data-oku="${esc(metin)}" title="Dinle" aria-label="Dinle">${etiket}</button>`;
@@ -747,7 +748,7 @@ function yazma(it, k, ipucuVar) {
     if (acik >= harfSay - 1) $('#harfGoster').disabled = true;
   };
   desenYaz();
-  const inp = $('#cevap'); inp.focus();
+  const inp = $('#cevap'); EkranKlavye.bagla(inp); inp.focus();
   $('#harfGoster').onclick = () => { if (acik < harfSay - 1) { acik++; desenYaz(); } inp.focus(); };
   if (anlamVar) $('#anlamGoster').onclick = () => { $('#anlamNot').hidden = false; $('#anlamGoster').disabled = true; inp.focus(); };
   let bitti = false;
@@ -1140,6 +1141,58 @@ function kagitKur(f, kelimeler, tarih) {
 const dokunmatik = () => matchMedia('(pointer: coarse)').matches;
 const iosUygulama = () => navigator.standalone === true;
 
+// Yazma alıştırmalarında dokunmatik ekranda telefonun klavyesi yerine sayfanın kendi İngilizce klavyesi:
+// Türkçe harf (ı, ş, ğ…), rakam ve otomatik düzeltme yok. Ayarlardan telefonun klavyesine dönülebilir.
+const EkranKlavye = (() => {
+  let kl = null, hedef = null;
+  const SIRA = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const tus = h => `<button type="button" data-k="${h}">${h}</button>`;
+  const acikMi = () => dokunmatik() && P.ayar.ekranKlavye !== false;
+  function olustur() {
+    kl = document.createElement('div');
+    kl.className = 'bm-klavye yaz-klavye'; kl.hidden = true;
+    kl.setAttribute('role', 'group'); kl.setAttribute('aria-label', 'İngilizce harf klavyesi');
+    kl.innerHTML = `<div>${[...SIRA[0]].map(tus).join('')}</div>
+      <div>${[...SIRA[1]].map(tus).join('')}${tus("'")}</div>
+      <div>${tus('-')}${[...SIRA[2]].map(tus).join('')}<button type="button" class="kl-ozel" data-sil aria-label="Sil">⌫</button></div>
+      <div><button type="button" class="kl-ozel" data-gizle aria-label="Klavyeyi gizle">▾</button><button type="button" class="kl-bosluk" data-k=" " aria-label="Boşluk">boşluk</button><button type="button" class="kl-ozel kl-tamam" data-tamam aria-label="Kontrol">↵</button></div>`;
+    // Tuşlara basmak yazı alanından odağı almasın
+    kl.addEventListener('mousedown', e => e.preventDefault());
+    kl.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !hedef || hedef.disabled) return;
+      if (b.dataset.gizle !== undefined) return gizle();
+      if (b.dataset.tamam !== undefined) { const f = hedef.form; return f && (f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true }))); }
+      const v = hedef.value, bas = hedef.selectionStart ?? v.length, son = hedef.selectionEnd ?? v.length;
+      if (b.dataset.sil !== undefined) {
+        if (bas !== son) hedef.setRangeText('', bas, son, 'end');
+        else if (bas > 0) hedef.setRangeText('', bas - 1, bas, 'end');
+      } else hedef.setRangeText(b.dataset.k, bas, son, 'end');
+      hedef.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    document.body.appendChild(kl);
+    // Yazı alanı ekrandan kalkınca ya da cevap verilince (alan kilitlenince) klavye kapanır
+    new MutationObserver(() => { if (hedef && (!hedef.isConnected || hedef.disabled)) gizle(); })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  }
+  function goster() {
+    if (!hedef || hedef.disabled || !acikMi()) return;
+    kl.hidden = false; document.body.classList.add('yaz-klavye-acik');
+    setTimeout(() => hedef?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+  }
+  function gizle() { if (kl) kl.hidden = true; document.body.classList.remove('yaz-klavye-acik'); }
+  // Bir yazı alanını ekran klavyesine bağla (dokunmatik değilse ya da ayar kapalıysa hiçbir şey yapmaz)
+  function bagla(inp) {
+    if (!inp || !acikMi()) return;
+    if (!kl) olustur();
+    hedef = inp;
+    inp.setAttribute('inputmode', 'none'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off');
+    inp.addEventListener('focus', goster);
+    inp.addEventListener('click', goster);
+    goster();
+  }
+  return { bagla, gizle };
+})();
+
 function kagitPdf(s) {
   const z = new Date(s.zaman || Date.now()), iki = n => String(n).padStart(2, '0');
   const tur = { capraz: 'Cengel-bulmaca', soz: 'Sozcuk-avi', yerlestir: 'Harf-yerlestirme', bosluk: 'Bosluk-doldurma' }[s.tur] || 'Bulmaca';
@@ -1349,9 +1402,9 @@ function karisikOyun() {
     $('#oyunAlani').innerHTML = `<p class="ust-baslik">Harfleri düzelt · Puan ${puan} · Seri ${seri}</p>
       <div class="karisik">${karisik.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <p class="orta soluk">İpucu: ${esc(k.tr)}</p>
-      <form id="kForm" class="yaz" autocomplete="off"><input id="kCevap" spellcheck="false" placeholder="kelimeyi yaz…" aria-label="Cevap"><button class="ana-btn">Kontrol</button><button type="button" class="btn" id="kPas">Pas</button></form>
+      <form id="kForm" class="yaz" autocomplete="off"><input id="kCevap" spellcheck="false" autocapitalize="off" placeholder="kelimeyi yaz…" aria-label="Cevap"><button class="ana-btn">Kontrol</button><button type="button" class="btn" id="kPas">Pas</button></form>
       <div id="kGeri"></div>`;
-    const inp = $('#kCevap'); inp.focus(); let bitti = false;
+    const inp = $('#kCevap'); EkranKlavye.bagla(inp); inp.focus(); let bitti = false;
     const son = ok => {
       bitti = true; inp.disabled = true;
       if (ok) { puan += 10 + seri * 2; seri++; } else seri = 0;
@@ -1411,6 +1464,7 @@ function ekranAyar() {
       ${Efekt.destek ? `<div class="ayar-satir sarar">${anahtarHtml('efekt', '<b>Doğru, yanlış ve kutlama sesleri</b><small>iPhone&#39;da sessiz mod açıksa duyulmayabilir</small>')}
         <span class="efekt-dene"><span class="soluk kucuk">Dinle:</span><button type="button" class="btn kucuk" data-efekt="dogru">Doğru</button><button type="button" class="btn kucuk" data-efekt="yanlis">Yanlış</button><button type="button" class="btn kucuk" data-efekt="rozet">Rozet</button><button type="button" class="btn kucuk" data-efekt="tamam">Oturum sonu</button></span></div>` : ''}
       <div class="ayar-satir">${anahtarHtml('otoGecis', '<b>Eşleştirmede otomatik geçiş</b><small>Kelime seçince sıradaki boş satıra geçer</small>')}</div>
+      ${dokunmatik() ? `<div class="ayar-satir">${anahtarHtml('ekranKlavye', '<b>Uygulamanın İngilizce klavyesi</b><small>Yazma alıştırmalarında telefonun klavyesi yerine Türkçe harfsiz, rakamsız klavye açılır</small>')}</div>` : ''}
     </div>
     ${!Ses.var() ? '<p class="uyari">Bu tarayıcıda İngilizce ses bulunamadı. Dinleme alıştırmaları yazılı olarak sorulacak.</p>' : ''}
   </section>

@@ -6,7 +6,7 @@
 const Cumle = (() => {
   const SAYI = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten' };
   // Büyük/küçük harf, noktalama ve kesme işareti farkları hata sayılmaz
-  const kelimeler = s => String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^a-z0-9' -]/g, ' ')
+  const kelimeler = s => ingilizceHarf(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^a-z0-9' -]/g, ' ')
     .split(/[\s-]+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean).map(w => SAYI[w] || w);
   const esit = (a, b) => a === b || a.replace(/'/g, '') === b.replace(/'/g, '') || (a.length > 4 && Metin.lev(a, b) <= 1);
   // En uzun ortak alt dizi ile hizalama
@@ -319,7 +319,7 @@ function dikte(it, k) {
   $('#dkDinle').onclick = () => oku();
   $('#dkYavas').onclick = () => oku(0.7);
   setTimeout(() => oku(), 300);
-  const inp = $('#dkGirdi'); inp.focus();
+  const inp = $('#dkGirdi'); EkranKlavye.bagla(inp); inp.focus();
   let bitti = false;
   const kontrol = girdi => {
     if (bitti) return; bitti = true;

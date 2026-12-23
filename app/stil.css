@@ -1041,6 +1041,8 @@ body.yaz-klavye-acik .alt-nav { display: none; }
 .yn-ust time { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--vurgu); }
 .yeni-nokta { position: relative; }
 .yeni-nokta::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--kotu); box-shadow: 0 0 0 2px var(--yuzey); }
+/* Alt bilgideki bağlantı düz yazıdır, düğme gibi iç boşluğu yoktur: nokta yazının üstüne binmesin, sağ üst köşesinin dışında dursun */
+.alt .yeni-nokta::after { top: -3px; right: -7px; width: 7px; height: 7px; box-shadow: none; }
 @media (max-width: 700px) {
   /* Daha menüsü: 3 + 3 + 2 düzeni (son satırda iki geniş düğme) */
   .daha-ic { grid-template-columns: repeat(6, 1fr); }

@@ -420,6 +420,7 @@ function kelimeKarti(k, { ornekler = true } = {}) {
     ${ex ? `<ul class="kk-ex">${ex}</ul>` : ''}
     ${k.col ? `<div class="kk-col"><b>Eşdizimler:</b> ${k.col.split(' · ').map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     ${k.n ? `<div class="kk-not"><b>Not:</b> ${esc(k.n)}</div>` : ''}
+    ${Nuans.kartHtml(k)}
   </div>`;
 }
 function vurgula(cumle, w) {
@@ -568,8 +569,9 @@ function devamIc() {
     const grup = [], cevaplar = new Set();
     for (let i = 0; i < o.kuyruk.length && grup.length < Math.min(6, kalanSoru); i++) {
       const x = o.kuyruk[i], sx = P.w[x.id]?.m[x.m];
-      const w = KID.get(x.id).w.toLowerCase();
-      if ((x.m === 'c' || x.m === 'p') && sx && sx.b <= 1 && !cevaplar.has(w)) { grup.push(x); cevaplar.add(w); }
+      const kx = KID.get(x.id), w = kx.w.toLowerCase();
+      // Yakın anlamlılar aynı gruba girmez (aynı boşluğa ikisi de uyabilir); sırada bekler
+      if ((x.m === 'c' || x.m === 'p') && sx && sx.b <= 1 && !cevaplar.has(w) && !grup.some(y => Nuans.yakin(KID.get(y.id), kx))) { grup.push(x); cevaplar.add(w); }
     }
     if (grup.length >= 3) return eslestirmeGoster(grup);
   }
@@ -613,15 +615,16 @@ function tanitimGoster() {
   klavye = e => { if (e.key === 'Enter') { e.preventDefault(); ileri(); } };
 }
 
-// Çeldiriciler
-function celdiriciler(k, n, alan) {
+// Çeldiriciler. Doğru cevaba (ve `digerleri`ndeki kelimelere) yakın anlamlı olanlar seçilmez.
+function celdiriciler(k, n, alan, digerleri = []) {
   const tur = (k.p || '').split(/[\/ ]/)[0];
   const havuz = karistir(K.filter(x => x.id !== k.id && x[alan].toLowerCase() !== k[alan].toLowerCase()));
   const ayni = havuz.filter(x => (x.p || '').split(/[\/ ]/)[0] === tur);
-  const sec = [], gor = new Set([k[alan].toLowerCase()]);
+  const hedefler = [k, ...digerleri];
+  const sec = [], gor = new Set(hedefler.map(x => x[alan].toLowerCase()));
   for (const x of [...ayni, ...havuz]) {
     const a = x[alan].toLowerCase();
-    if (!gor.has(a)) { gor.add(a); sec.push(x); }
+    if (!gor.has(a) && !hedefler.some(h => Nuans.yakin(h, x))) { gor.add(a); sec.push(x); }
     if (sec.length >= n) break;
   }
   return sec;
@@ -664,6 +667,11 @@ function sonrakiBagla() {
 function tekAlistirma(it, b) {
   const k = KID.get(it.id);
   if (it.m === 'r') return b >= 3 && Ses.var() ? coktanSecmeli(it, k, 'dinle') : coktanSecmeli(it, k, 'tr');
+  if (it.m === 'c') {
+    // Karışan bir eşi olan kelimede ara sıra ikisinin farkı sorulur
+    const fark = (b >= 2 || oturum?.etut) && Math.random() < 0.5 ? Nuans.soru(it.id) : null;
+    if (fark) return nuansSorusu(it, k, fark);
+  }
   if (it.m === 'c') return b <= 1 ? coktanSecmeli(it, k, 'cumle') : yazma(it, k, b <= 3);
   // üretme
   if (b <= 1) return coktanSecmeli(it, k, 'uret');
@@ -738,7 +746,7 @@ function yazma(it, k, ipucuVar) {
       <button type="button" class="btn" id="harfGoster" title="Her dokunuşta bir harf açar">Harf göster</button>
       ${anlamVar ? '<button type="button" class="btn" id="anlamGoster">Anlamını göster</button>' : ''}
       <button type="button" class="btn" id="bilmiyorum">Bilmiyorum</button>
-    </form><div id="geri"></div></section>`;
+    </form><p class="yakin-not" id="yakinNot" role="status" hidden></p><div id="geri"></div></section>`;
   ustBagla();
   const desenYaz = () => {
     const d = $('#desen');
@@ -751,16 +759,29 @@ function yazma(it, k, ipucuVar) {
   const inp = $('#cevap'); EkranKlavye.bagla(inp); inp.focus();
   $('#harfGoster').onclick = () => { if (acik < harfSay - 1) { acik++; desenYaz(); } inp.focus(); };
   if (anlamVar) $('#anlamGoster').onclick = () => { $('#anlamNot').hidden = false; $('#anlamGoster').disabled = true; inp.focus(); };
-  let bitti = false;
+  let bitti = false, yakinYazilan = null;
   const bitir = (girdi) => {
-    if (bitti) return; bitti = true;
+    if (bitti) return;
     const s = girdi == null ? 'yanlis' : Metin.kontrol(girdi, k.w, ekler);
+    // Yakın anlamlı bir kelime yazıldıysa yanlış sayma: aranan kelimeyi ayırt edecek kadar harf aç, yeniden sor
+    const yakin = girdi != null && s === 'yanlis' ? Nuans.yazilanYakin(girdi, k) : null;
+    if (yakin) {
+      yakinYazilan = yakin;
+      const h = Metin.harfler(hedef), g = Metin.harfler(girdi);
+      let n = 0; while (n < h.length && h[n] === g[n]) n++;
+      acik = Math.max(acik, Math.min(n + 1, harfSay - 1)); desenYaz();
+      const not = $('#yakinNot'); not.hidden = false;
+      not.innerHTML = `<b>${esc(girdi.trim())}</b> da yakın anlamlı, yanlış saymadım. Aradığımız kelimenin başı yukarıda; bir daha dene.`;
+      inp.value = ''; inp.focus();
+      return;
+    }
+    bitti = true; $('#yakinNot').hidden = true;
     const dogru = s !== 'yanlis';
     inp.disabled = true; inp.classList.add(dogru ? 'dogru' : 'yanlis'); $('#harfGoster').disabled = true;
     if (anlamVar) $('#anlamGoster').disabled = true;
     cevapla(it, dogru, girdi == null ? '(boş bıraktın)' : girdi.trim(), k.w);
     const not = s === 'yakin' ? `<span class="not">Küçük bir yazım hatası vardı, doğru saydım.</span>` : '';
-    $('#geri').innerHTML = sonucHtml(k, dogru, not);
+    $('#geri').innerHTML = sonucHtml(k, dogru, not) + (yakinYazilan ? Nuans.ciftHtml(k.id, yakinYazilan.id) : '');
     if (P.ayar.otoSes) Ses.oku(k.w);
     setTimeout(sonrakiBagla, 0);
   };
@@ -820,7 +841,7 @@ function eslestirmeGoster(grup) {
     const ip = it.m === 'c' ? ipucuSec(k, 'c') : ipucuSec(k, 'p', Math.random() < 0.65 ? 'd' : 'tr');
     return { it, k, ip, secim: null };
   });
-  const fazla = celdiriciler(satirlar[0].k, 2, 'w').filter(x => !satirlar.some(s => s.k.w.toLowerCase() === x.w.toLowerCase()));
+  const fazla = celdiriciler(satirlar[0].k, 2, 'w', satirlar.slice(1).map(s => s.k));
   const banka = karistir([...satirlar.map(s => s.k.w), ...fazla.map(x => x.w)]);
   let aktif = 0, kontrolEdildi = false;
 
@@ -1119,13 +1140,14 @@ function kagitKur(f, kelimeler, tarih) {
     const l = kelimeler.slice(0, f.adet);
     ids = l.map(k => k.id);
     const cumleli = l.filter(k => bosluklar(k).length);
-    const A = cumleli.slice(0, Math.ceil(l.length * 0.45));
+    // Aynı kelime havuzunu paylaşan sorularda yakın anlamlılar bir arada bulunmaz
+    const A = Nuans.ayikla(cumleli, Math.ceil(l.length * 0.45));
     cIds = A.map(k => k.id);
     const kalan = l.filter(k => !A.includes(k));
-    const B = kalan.slice(0, Math.ceil(kalan.length / 2)), C = kalan.slice(B.length);
+    const B = Nuans.ayikla(kalan, Math.ceil(kalan.length / 2)), C = kalan.filter(k => !B.includes(k));
     iz = 'bosluk:' + [A, B, C].map(l => l.map(k => k.id).join(',')).join('|');
     const banka = (ks, ek) => `<div class="k-banka">${karistir([...ks.map(k => k.w), ...ek.map(k => k.w)]).map(w => `<span>${esc(w)}</span>`).join('')}</div>`;
-    const ekA = celdiriciler(A[0] || l[0], 2, 'w'), ekB = celdiriciler(B[0] || l[0], 2, 'w');
+    const ekA = celdiriciler(A[0] || l[0], 2, 'w', A.slice(1)), ekB = celdiriciler(B[0] || l[0], 2, 'w', B.slice(1));
     const cumle = k => { const b = bosluklar(k); return esc(b[Math.floor(Math.random() * b.length)].duz).replace(/_____/g, '<span class="cizgi uzun"></span>'); };
     govde = baslik('Kelimeleri bağlam içinde, tanımdan ve Türkçeden hatırla. Gerekirse fiilin biçimini cümleye uydur.')
       + (A.length ? `<h2>A. Cümleleri tamamla</h2>${banka(A, ekA)}<ol>${A.map(k => `<li>${cumle(k)}</li>`).join('')}</ol>` : '')
@@ -1290,12 +1312,12 @@ function ekranOyun(tur) {
 function eslesOyun() {
   const A = (P.oyun.eslesAyar ||= { adet: 5, celdirici: 2, ipucu: 'karisik' });
   const havuz = oyunHavuzu();
-  const sorular = karistir(havuz).slice(0, A.adet).map(k => {
+  const sorular = Nuans.ayikla(karistir(havuz), A.adet).map(k => {
     const tip = A.ipucu === 'karisik' ? ['tr', 'd', 'c'][Math.floor(Math.random() * 3)] : A.ipucu;
     return { k, ip: ipucuSec(k, tip === 'c' ? 'c' : 'p', tip), secim: null };
   });
   const cevaplar = new Set(sorular.map(s => s.k.w.toLowerCase()));
-  const ekstra = karistir(K.filter(x => !cevaplar.has(x.w.toLowerCase()))).slice(0, A.celdirici).map(x => x.w);
+  const ekstra = karistir(K.filter(x => !cevaplar.has(x.w.toLowerCase()) && !sorular.some(s => Nuans.yakin(s.k, x)))).slice(0, A.celdirici).map(x => x.w);
   const banka = karistir([...sorular.map(s => s.k.w), ...ekstra]);
   let aktif = 0, bitti = false;
   const alan = $('#oyunAlani');

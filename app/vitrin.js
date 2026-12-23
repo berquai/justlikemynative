@@ -407,6 +407,13 @@ function ekranKilavuz() {
 /* ================= Yenilikler (güncelleme geçmişi) ================= */
 // En yeni üstte. Yalnızca kullanıcıyı ilgilendiren değişiklikler yazılır.
 const YENILIKLER = [
+  ['2026-12-23', 'Yakın anlamlı kelimeler ve çeşitlenen örnek cümleler', [
+    'Yakın anlamlı kelimeler artık aynı soruda karşına çıkmıyor. Örneğin <b>inflammable</b> ve <b>combustible</b> aynı boşluğa uyduğu hâlde biri yanlış sayılabiliyordu; bu düzeltildi.',
+    'Sık karışan 36 kelime çiftinin kartına <b>“Farkı ne?”</b> kutusu eklendi. Gerçek bir farkı olmayan çiftlerde birbirinin yerine kullanılabileceği yazıyor.',
+    'Yeni soru türü <b>“Farkı yakala”</b>: iki yakın anlamlı kelimeden cümleye uyanı seçiyorsun, ardından nedeni açıklanıyor.',
+    'Yazma alıştırmasında aranan kelimenin yakın anlamlısını yazarsan yanlış sayılmıyor; ipucu veriliyor ve yeniden deniyorsun.',
+    'Bir kelimenin birbirine çok benzeyen örnek cümleleri çeşitlendirildi: yaklaşık <b>1.250 kelimede</b> ikinci cümle artık farklı bir konuda ya da kelimenin başka bir anlamını gösteriyor.',
+  ]],
   ['2026-12-18', 'Yazma alıştırmalarında İngilizce klavye', [
     'Telefonda ve tablette kelime yazdığın alıştırmalarda (yazma, dikte, harfleri düzelt) artık uygulamanın kendi <b>İngilizce klavyesi</b> açılıyor: Türkçe harf ve rakam yok, otomatik düzeltme cevabını değiştirmiyor. Telefonunun klavyesini tercih edersen Ayarlar → Sesler ve alıştırma\'dan kapatabilirsin.',
     'Cevapta yanlışlıkla Türkçe harf yazarsan (ör. <b>ı</b>, <b>ş</b>, <b>ç</b>) artık hata sayılmıyor: <b>chıc</b> yazınca <b>chic</b> olarak kabul edilir.',

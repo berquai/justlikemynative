@@ -67,7 +67,7 @@ const Yds = (() => {
     const b = bosluklar(k).filter(x => sade(x.yuzey) === sade(k.w));
     if (!b.length) return null;
     const x = b[Math.floor(Math.random() * b.length)];
-    const havuz = karistir(BAGLAC.filter(w => w !== k.id && KID.has(w)));
+    const havuz = karistir(BAGLAC.filter(w => w !== k.id && KID.has(w) && !Nuans.yakin(KID.get(w), k)));
     const secenek = karistir([k.w, ...havuz.slice(0, 4).map(w => KID.get(w).w)]);
     return { tur: 'baglac', id: k.id, baslik: k.w, kok: x.duz.replace(/_____/g, '----'), secenek, dogru: secenek.indexOf(k.w), aciklama: `${k.w}: ${k.tr}` };
   }
@@ -171,7 +171,7 @@ const OyunParcacik = (() => {
       cumle = { html: b0.html.replace(/<span class="bosluk">_____<\/span>/g, () => i++ === 0 ? `<mark>${esc(parca[0])}</mark>` : '<span class="bosluk">_____</span>') };
     }
     const yanlis = karistir(PARCACIKLAR.filter(p => p !== x.parca && !p.includes(' ')).filter(p => !ayni.some(a => a.parca === p))).slice(0, 2);
-    const kardes = karistir(ayni.filter(a => a.parca !== x.parca).map(a => a.parca)).slice(0, 1);
+    const kardes = karistir(ayni.filter(a => a.parca !== x.parca && !Nuans.yakin(a.k, x.k)).map(a => a.parca)).slice(0, 1);
     const secenek = karistir([x.parca, ...kardes, ...yanlis]).slice(0, 4);
     if (!secenek.includes(x.parca)) secenek[0] = x.parca;
     alan.innerHTML = `<p class="ust-baslik">Parçacık tamamlama · Puan ${puan} · Seri ${seri}</p>

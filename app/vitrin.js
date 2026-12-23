@@ -348,7 +348,7 @@ function ekranKilavuz() {
     ['uc', 'Üç alıştırma türü', `<ul><li><b>Anlama</b> (İngilizce → Türkçe): Kelimeyi görür ya da dinlersin, anlamını seçersin.</li>
       <li><b>Bağlam</b> (boşluklu cümle): Örnek cümledeki boşluğa uyan kelimeyi bulursun.</li>
       <li><b>Üretme</b> (Türkçe ya da tanım → İngilizce): Kelimeyi kendin yazarsın.</li></ul>
-      <p>Kelime ilerledikçe alıştırma zorlaşır: şıktan seçme → harf dizme → ipuçlu yazma → serbest yazma. Küçük yazım hataları hoş görülür.</p>`],
+      <p>Kelime ilerledikçe alıştırma zorlaşır: şıktan seçme → harf dizme → ipuçlu yazma → serbest yazma. Küçük yazım hataları hoş görülür: 6–7 harfli kelimelerde 1, daha uzunlarda 2 harfe kadar.</p>`],
     ['takvim', 'Tekrar takvimi', `<p>Doğru cevapladığın alıştırma <b>1, 3, 7, 14, 30, 60, 180 ve 360</b> gün sonra yeniden sorulur; yanlış cevapladığın hemen başa döner. Her doğru tekrar kelimeyi bir basamak yukarı taşır:</p>
       <ul><li><b>Öğreniliyor:</b> 1 Tanışma · 2 Tanıma (1 gün) · 3 Hatırlama (3 gün) · 4 Alışma (7 gün)</li>
       <li><b>Pekişti:</b> 5 Pekişme (14 gün) · 6 Yerleşme (30 gün) · 7 Kalıcılaşma (60 gün)</li>
@@ -412,6 +412,7 @@ const YENILIKLER = [
     'Sık karışan 36 kelime çiftinin kartına <b>“Farkı ne?”</b> kutusu eklendi. Gerçek bir farkı olmayan çiftlerde birbirinin yerine kullanılabileceği yazıyor.',
     'Yeni soru türü <b>“Farkı yakala”</b>: iki yakın anlamlı kelimeden cümleye uyanı seçiyorsun, ardından nedeni açıklanıyor.',
     'Yazma alıştırmasında aranan kelimenin yakın anlamlısını yazarsan yanlış sayılmıyor; ipucu veriliyor ve yeniden deniyorsun.',
+    'Yazma alıştırmasında yazım hatası payı arttı: 8 ve daha çok harfli kelimelerde artık <b>2 harfe</b> kadar hata doğru sayılıyor (ör. <b>acomodate</b> → <b>accommodate</b>). Yazdığın şey başka bir kelimeyse bu pay uygulanmaz.',
     'Bir kelimenin birbirine çok benzeyen örnek cümleleri çeşitlendirildi: yaklaşık <b>1.250 kelimede</b> ikinci cümle artık farklı bir konuda ya da kelimenin başka bir anlamını gösteriyor.',
   ]],
   ['2026-12-18', 'Yazma alıştırmalarında İngilizce klavye', [

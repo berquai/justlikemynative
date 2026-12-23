@@ -51,7 +51,15 @@ const Metin = (() => {
     if (!g) return 'yanlis';
     const ks = kabuller(w, ekler);
     if (ks.has(g) || ks.has(gs)) return 'tam';
-    for (const k of ks) if (k.length >= 6 && lev(gs, k.replace(/'/g, '')) <= 1) return 'yakin';
+    // Yazım payı: 6–7 harfte 1, 8 harf ve üstünde 2 harf. Yazılan şey sözlükteki başka bir kelimeyse yazım hatası sayılmaz.
+    if (typeof K !== 'undefined' && K.some(x => norm(x.w) === g)) return 'yanlis';
+    for (const k of ks) {
+      const h = k.replace(/'/g, ''), n = h.length < 6 ? 0 : lev(gs, h);
+      if (h.length < 6 || n > (h.length >= 8 ? 2 : 1)) continue;
+      // İki harflik fark yalnızca bir ön ek ya da son ekse başka bir kelimedir (likely / unlikely, efficient / efficiently)
+      if (n === 2 && gs.length !== h.length && [[gs, h], [h, gs]].some(([a, b]) => a.startsWith(b) || a.endsWith(b))) continue;
+      return 'yakin';
+    }
     return 'yanlis';
   }
 
